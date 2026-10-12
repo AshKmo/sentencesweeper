@@ -14,5 +14,6 @@ class MLPModel:
 
         return {
             "human": results[0],
-            "ai": results[1]
+            "ai": results[1],
+            "overall": "human" if results[0] > results[1] else "ai"
         }
