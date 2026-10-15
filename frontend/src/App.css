@@ -36,3 +36,17 @@
     transform: rotate(360deg);
   }
 }
+
+.sidebar-main-container {
+  display: flex;
+  flex-direction: row;
+}
+
+.main {
+  flex-grow: 1;
+}
+
+.sidebar {
+  width: 500px;
+  background-color: #00ff00;
+}

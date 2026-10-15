@@ -1,35 +1,25 @@
-import React from 'react';
-import { AppBar, Toolbar, Typography, Button, Box, Container } from '@mui/material';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-   
+import { lazy } from "react";
+import { Routes, Route } from "react-router-dom";
+
+import { Layout } from "./components/Layout.jsx";
+
+// load all pages from their respective JSX files
+const HomePage = lazy(() => import(`./pages/HomePage/HomePage.jsx`));
+const AboutPage = lazy(() => import(`./pages/AboutPage/AboutPage.jsx`));
+const LoginPage = lazy(() => import(`./pages/LoginPage/LoginPage.jsx`));
+const NotFoundPage = lazy(() => import(`./pages/NotFound/NotFound.jsx`));
+
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={
-          <Box>
-            <MainAppBar />
-          </Box>
-        }/>
-        <Route path="/about" element={
-          <Box>
-            <MainAppBar />
-          </Box>
-        }/>
-      </Routes>
-    </Router>
-  );
-}
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/login" element={<LoginPage />} />
 
-function MainAppBar() {
-  return (
-    <AppBar position="static">
-      <Toolbar>
-        <Typography variant="h6">
-          SentenceSweeper
-        </Typography>
-      </Toolbar>
-    </AppBar>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
 
