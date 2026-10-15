@@ -68,3 +68,7 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+### Generative AI
+
+Generative AI was not used for generating content for this assignment and avoided if possible. A restricted, limited use of it was to generate an example sentence or paragraph that could be put into a text segment input box for testing.
