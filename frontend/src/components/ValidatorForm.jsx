@@ -1,38 +1,18 @@
 import { FormHelperText } from "@mui/material";
 import { useId, useRef, useState, useContext } from "react";
-import {
-  AppBar,
-  Toolbar,
-  IconButton,
-  Card,
-  CardContent,
-  TextField,
-  Typography,
-  ListItemButton,
-  ListItemText,
-  ListItemIcon,
-  Box,
-  Paper,
-  List,
-  ListItem,
-  InputAdornment,
-  FormControl,
-  InputLabel,
-  OutlinedInput,
-  Button,
-  Link,
-} from "@mui/material";
-import {
-  Password,
-  Person as PersonIcon,
-  Visibility as VisibilityIcon,
-  VisibilityOff as VisibilityOffIcon,
-} from "@mui/icons-material";
+import { FormControl, InputLabel, Button, Alert, Box } from "@mui/material";
 
-import ValidatorFormContext from "../hooks/ValidatorFormContext";
+import { ValidatorFormContext } from "../hooks/ValidatorFormContext";
 
-function Field({ name, hint, required }) {
-  const fieldData = useContext(ValidatorFormContext)(name);
+export function ValidatorFormField({
+  name,
+  hint,
+  required,
+  label,
+  inputConstructor,
+  ...rest
+}) {
+  const fieldData = useContext(ValidatorFormContext).fieldData(name);
 
   const msgId = `${fieldData.id}-msg`;
 
@@ -41,6 +21,7 @@ function Field({ name, hint, required }) {
   const inputProps = {
     id: inputId,
     name,
+    label,
     required: required,
     value: fieldData.value,
     onChange: fieldData.onInputChange,
@@ -50,41 +31,67 @@ function Field({ name, hint, required }) {
   };
 
   return (
-    <FormControl error={fieldData.error}>
+    <FormControl error={fieldData.error} {...rest}>
       <InputLabel required={required} htmlFor={inputId}>
         {label}
       </InputLabel>
 
       {inputConstructor(inputProps)}
 
-      <FormHelperText
-        id={msgId}
-        sx={{ contain: "inline-size" }}
-      >
+      <FormHelperText id={msgId} sx={{ contain: "inline-size" }}>
         {fieldData.error ?? hint}
       </FormHelperText>
     </FormControl>
   );
 }
 
-function ValidatorForm({
+export function ValidatorFormSubmitButton({ children, ...props }) {
+  const formData = useContext(ValidatorFormContext);
+
+  return (
+    <Button
+      variant="contained"
+      type="submit"
+      loading={formData.submitting}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+
+export function ValidatorFormServerResponse({ ...props }) {
+  const formData = useContext(ValidatorFormContext);
+
+  return (
+    <>
+      {formData.serverResponse.type && (formData.serverResponse.type == "error" || formData.serverResponse.response) && (
+        <Alert severity={formData.serverResponse.type} {...props} sx={{ contain: "inline-size" }}>
+          {formData.serverResponse.response ?? "Failed: Unknown error"}
+        </Alert>
+      )}
+    </>
+  );
+}
+
+export function ValidatorForm({
   initialValues,
   onSubmit,
   onValidate,
-  children
+  children,
 }) {
   const [values, setValues] = useState(initialValues);
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState(null);
-  const [result, setResult] = useState(null);
+  const [serverResponseType, setServerResponseType] = useState(null);
+  const [serverResponse, setServerResponse] = useState(null);
   const formRef = useRef(null);
   const fileRef = useRef(null);
   const uid = useId();
 
   //const { showToast } = useToast();
 
-  const errors = onValidate(values); // derived every render – always up to date
+  const errors = onValidate({ ...initialValues, ...values }); // derived every render – always up to date
   const errorFor = (name) => (touched[name] ? errors[name] : undefined);
 
   // ONE handler for every input type.
@@ -108,7 +115,7 @@ function ValidatorForm({
     setTouched((prev) => ({ ...prev, [event.target.name]: true }));
   }
 
-  function fieldProps(name) {
+  function fieldData(name) {
     return {
       id: `${uid}-${name}`,
       value: values[name],
@@ -120,9 +127,10 @@ function ValidatorForm({
 
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page
-    setServerError(null);
+    setServerResponseType(null);
+    setServerResponse(null);
     setTouched(
-      Object.fromEntries(Object.keys(INITIAL_VALUES).map((key) => [key, true])),
+      Object.fromEntries(Object.keys(initialValues).map((key) => [key, true])),
     );
 
     const invalidFields = Object.keys(errors);
@@ -137,24 +145,37 @@ function ValidatorForm({
 
     setSubmitting(true);
     try {
-      const result = await onSubmit(values);
+      const response = await onSubmit(values);
+
+      setServerResponseType("success");
+      setServerResponse(response);
 
       //showToast({ type: 'success', title: 'Team registered', message: `Welcome aboard, ${values.fullName}!` });
     } catch (error) {
-      setServerError(error.message);
+      setServerResponseType("error");
+      setServerResponse(error.message);
     } finally {
       setSubmitting(false); // runs after success AND failure
     }
   }
 
   function handleReset() {
-    setValues(INITIAL_VALUES);
+    setValues(initialValues);
     setTouched({});
-    setResult(null);
-    setServerError(null);
+    setServerResponseType(null);
+    setServerResponse(null);
     // File inputs cannot be controlled (their value is read-only), so clear the DOM node directly.
     if (fileRef.current) fileRef.current.value = "";
   }
+
+  const formData = {
+    submitting,
+    fieldData,
+    serverResponse: {
+      type: serverResponseType,
+      response: serverResponse
+    }
+  };
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
@@ -162,34 +183,8 @@ function ValidatorForm({
         disabled={submitting}
         style={{ border: 0, padding: 0, margin: 0 }}
       >
-        <ValidatorFormContext value={fieldProps}>
-          {children}
-        </ValidatorFormContext>
+        <ValidatorFormContext value={formData}>{children}</ValidatorFormContext>
       </fieldset>
     </form>
-  );
-}
-
-function PasswordInput({ ...rest }) {
-  const [shown, setShown] = useState(false);
-
-  return (
-    <OutlinedInput
-      {...rest}
-      type={shown ? "text" : "password"}
-      endAdornment={
-        <InputAdornment position="end">
-          <IconButton
-            aria-label={shown ? "Hide password" : "Show password"}
-            onClick={() => setShown((shown) => !shown)}
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseUp={(e) => e.preventDefault()}
-            edge="end"
-          >
-            {shown ? <VisibilityIcon /> : <VisibilityOffIcon />}
-          </IconButton>
-        </InputAdornment>
-      }
-    />
   );
 }

@@ -33,7 +33,7 @@ import { Link as RouterLink } from "react-router-dom";
 export default function Logo({isMobile}) {
   return (
     <Box sx={{display:"flex", gap: 2}}>
-      <img src="logo.svg" style={{height:"40px"}} />
+      <img alt="SentenceSweeper logo" src="logo.svg" style={{height:"40px"}} />
 
       {!isMobile && <Typography variant="h5">SentenceSweeper</Typography>}
     </Box>

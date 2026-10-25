@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, createContext, useContext, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
 import { Layout } from "./components/Layout.jsx";
@@ -9,15 +9,29 @@ const AboutPage = lazy(() => import(`./pages/AboutPage/AboutPage.jsx`));
 const LoginPage = lazy(() => import(`./pages/LoginPage/LoginPage.jsx`));
 const NotFoundPage = lazy(() => import(`./pages/NotFound/NotFound.jsx`));
 
+const PageTitleContext = createContext("SentenceSweeper");
+
+function Page({ title, children }) {
+  const parentTitle = useContext(PageTitleContext);
+
+  const combinedTitle = `${title} | ${parentTitle}`;
+
+  useEffect(() => {
+    document.title = combinedTitle;
+  });
+
+  return <PageTitleContext value={combinedTitle}>{children}</PageTitleContext>;
+}
+
 function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route index element={<Page title="Home"><HomePage /></Page>} />
+        <Route path="/about" element={<Page title="About"><AboutPage /></Page>} />
+        <Route path="/login" element={<Page title="Login"><LoginPage /></Page>} />
 
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<Page title="Not Found"><NotFoundPage /></Page>} />
       </Route>
     </Routes>
   );
