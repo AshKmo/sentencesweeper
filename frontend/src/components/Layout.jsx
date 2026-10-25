@@ -1,55 +1,97 @@
 import { useState } from "react";
-import { AppBar, Toolbar, IconButton, Typography, Button, Link, Box, Drawer } from "@mui/material";
-import { Menu as MenuIcon, Home as HomeIcon } from "@mui/icons-material";
+import {
+  AppBar,
+  Toolbar,
+  IconButton,
+  Typography,
+  ListItemButton,
+  ListItemText,
+  ListItemIcon,
+  Box,
+  Paper,
+} from "@mui/material";
+import {
+  Menu as MenuIcon,
+  Close as CloseIcon,
+  Home as HomeIcon,
+  Info as InfoIcon,
+  Login as LoginIcon,
+} from "@mui/icons-material";
 import { Outlet, NavLink } from "react-router-dom";
+import Logo from "../components/Logo";
 
-import { useIsMobile } from "../hooks";
+import { useIsMobile } from "../hooks/hooks";
 
 export function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isMobile = useIsMobile();
 
   return (
-    <Box>
-      <AppBar position="static">
+    <Box sx={{flexGrow: 1}}>
+      <AppBar sx={{position: "sticky", zIndex: 3}}>
         <Toolbar>
-          {
-            useIsMobile() && <>
+          {isMobile && (
+            <>
               <IconButton
-                className="sidebar-toggle"
+                size="large"
                 color="inherit"
                 edge="start"
                 aria-label="menu"
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                sx={{marginRight: 1}}
               >
-                <MenuIcon />
+                {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
               </IconButton>
             </>
-          }
+          )}
 
-          <Typography variant="h6">
-            SentenceSweeper
-          </Typography>
+          <Logo isMobile={isMobile} />
         </Toolbar>
       </AppBar>
 
-      <div className="sidebar-main-container">
-        <Sidebar open={sidebarOpen} />
+      <Box className="sidebar-main-container">
+        {isMobile && sidebarOpen && (
+          <Box
+            className="sidebar-backdrop"
+            onClick={() => setSidebarOpen(false)}
+            sx={{zIndex: 2}}
+          ></Box>
+        )}
 
-        <main className="main">
+        <Sidebar open={sidebarOpen} isMobile={isMobile} onNavigate={() => setSidebarOpen(false)} />
+
+        <Box className="main">
           <Outlet />
-        </main>
-      </div>
+        </Box>
+      </Box>
     </Box>
   );
 }
 
-export function Sidebar({open = false}) {
+export function Sidebar({ open = false, isMobile = false, onNavigate = () => {} }) {
   return (
-    <Box className="sidebar" sx={{
-      marginLeft: open ? 0 : -200,
-    }}>
-      Sidebar content sidebar content sidebar content sidebar content sidebar content sidebar content sidebar content
-      {/*<Button component={NavLink} to="/">Home</Button>
-      <Button component={NavLink} to="/about">About</Button>*/}
-    </Box>
+    <Paper
+      className="sidebar"
+      sx={{
+        left: open || !isMobile ? 0 : -200,
+        zIndex: 2
+      }}
+    >
+      {[
+        [HomeIcon, "Home", "/"],
+        [InfoIcon, "About", "/about"],
+        [LoginIcon, "Login", "/login"],
+      ].map((loc, i) => {
+        const CurrentItemIcon = loc[0];
+
+        return (
+          <ListItemButton key={i} component={NavLink} to={loc[2]} onClick={onNavigate}>
+            <ListItemIcon><CurrentItemIcon color="primary" /></ListItemIcon>
+            <ListItemText primary={loc[1]} />
+          </ListItemButton>
+        );
+      })}
+    </Paper>
   );
 }

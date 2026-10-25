@@ -1,11 +1,13 @@
-import { Link } from "@mui/material";
+import { Link } from '@mui/material';
+import { Link as RouterLink } from "react-router-dom";
+import {
+  Typography
+} from "@mui/material";
 
-function NotFound() {
+export default function NotFoundPage() {
   return (
-    <h1>
-      Page not found; <Link href="/">click here to return</Link>
-    </h1>
+    <Typography>
+      Page not found; <Link component={RouterLink} to="/">click here to return home</Link>
+    </Typography>
   );
 }
-
-export default NotFound;

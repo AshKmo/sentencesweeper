@@ -1,9 +1,10 @@
 import { Link } from '@mui/material';
+import {
+    Typography
+} from "@mui/material";
 
-function AboutPage() {
+export default function AboutPage() {
     return (
-        <h1>About page</h1>
+        <Typography variant="h4">About SentenceSweeper</Typography>
     )
 }
-
-export default AboutPage;
