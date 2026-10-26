@@ -7,16 +7,14 @@ from pydantic import BaseModel
 from sentencesweeper_model.model import MLPModel
 
 fake_users_db = {
-    "johndoe": {
+    "johncitizen": {
         "username": "johncitzen",
-        "full_name": "John Citizen",
         "email": "johncitzen@example.com",
         "hashed_password": "fakehashedsecret",
         "disabled": False,
     },
     "kate": {
         "username": "kate",
-        "full_name": "Kate Doe",
         "email": "alice@example.com",
         "hashed_password": "fakehashedsecret2",
         "disabled": True,
@@ -32,7 +30,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 # Add CORS middleware
 app.add_middleware(
-CORSMiddleware,
+    CORSMiddleware,
     allow_origins=["http://localhost:3000"], # URL of React application
     allow_credentials=True,
     allow_methods=["*"],
@@ -45,7 +43,6 @@ class Cookies(BaseModel):
 class User(BaseModel):
     username: str
     email: str | None = None
-    full_name: str | None = None
     disabled: bool | None = None
 
 
