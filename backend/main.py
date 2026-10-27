@@ -2,20 +2,20 @@ from typing import Annotated
 
 from fastapi import FastAPI, Cookie, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from sentencesweeper_model.model import MLPModel
 
 fake_users_db = {
     "johncitizen": {
-        "username": "johncitzen",
-        "email": "johncitzen@example.com",
+        "username": "johncitizen",
+        "email": "johncitizen@example.com",
         "hashed_password": "fakehashedsecret",
         "disabled": False,
     },
     "kate": {
         "username": "kate",
-        "email": "alice@example.com",
+        "email": "kate@example.com",
         "hashed_password": "fakehashedsecret2",
         "disabled": True,
     },
@@ -48,6 +48,10 @@ class User(BaseModel):
 
 class UserInDB(User):
     hashed_password: str
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
 
 
 def get_user(db, username: str):
@@ -98,9 +102,8 @@ async def get_current_active_user(
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
 
-
 @app.post("/token")
-async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
+async def login(form_data: LoginRequest):
     user_dict = fake_users_db.get(form_data.username)
     if not user_dict:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
