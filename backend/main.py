@@ -62,6 +62,8 @@ class User(BaseModel):
     email: str | None = None
     disabled: bool | None = None
 
+class Sweep(BaseModel):
+    text: str
 
 class UserInDB(User):
     hashed_password: str
