@@ -171,6 +171,14 @@ async def read_own_items(
 ):
     return [{"item_id": "Foo", "owner": current_user.username}]
 
+@app.get("sweeps/{user_id}")
+async def sweep(
+    current_user: Annotated[User, Depends(get_current_active_user)], user_id : int
+):
+    if current_user.disabled:
+        raise HTTPException(status_code=400, detail="Inactive user")
+    return current_user
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
