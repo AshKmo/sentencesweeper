@@ -191,7 +191,7 @@ async def read_own_items(
 ):
     return [{"item_id": "Foo", "owner": current_user.username}]
 
-# --- Updated Sweeps Route ---
+# user_id is automatically set when the user logins
 @app.get("/sweeps/{user_id}", response_model=SweepsResponse)
 async def get_user_sweeps(
     user_id: str,
