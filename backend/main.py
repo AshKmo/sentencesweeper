@@ -13,6 +13,7 @@ from sentencesweeper_model.model import MLPModel
 SECRET_KEY = "e64c9a6983d63b396e53f0c40543e8b4c78a2ef28653a70517e2a8bbd71999fe"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
+DISABLE_ACCESS_CONTROL = False
 
 fake_users_db = {
     "johncitizen": {
@@ -21,6 +22,16 @@ fake_users_db = {
         "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc",
         "disabled": False,
     }
+}
+
+fake_sweeps_db = {
+    "johncitizen": [
+        {
+            "date": "2026-01-01T12:34:56Z",
+            "text": "This is a sentence submitted to the AI checker.",
+            "ai_confidence": 0.9
+        }
+    ]
 }
 
 class Token(BaseModel):
@@ -65,13 +76,20 @@ class User(BaseModel):
 class Sweep(BaseModel):
     text: str
 
+class SweepItem(BaseModel):
+    date: datetime
+    text: str
+    ai_confidence: float
+
+class SweepsResponse(BaseModel):
+    sweeps: list[SweepItem]
+
 class UserInDB(User):
     hashed_password: str
 
 class LoginRequest(BaseModel):
     username: str
     password: str
-
 
 def get_user(db, username: str):
     if username in db:
@@ -173,13 +191,25 @@ async def read_own_items(
 ):
     return [{"item_id": "Foo", "owner": current_user.username}]
 
-@app.get("sweeps/{user_id}")
-async def sweep(
-    current_user: Annotated[User, Depends(get_current_active_user)], user_id : int
+# --- Updated Sweeps Route ---
+@app.get("/sweeps/{user_id}", response_model=SweepsResponse)
+async def get_user_sweeps(
+    user_id: str,
+    current_user: Annotated[User, Depends(get_current_active_user)]
 ):
-    if current_user.disabled:
-        raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user
+    if user_id not in fake_users_db:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    if not DISABLE_ACCESS_CONTROL:
+        if current_user.username != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to view these sweeps."
+            )    
+    sweeps_list = fake_sweeps_db.get(user_id, [])
+    return {"sweeps": sweeps_list}
 
 if __name__ == "__main__":
     import uvicorn
