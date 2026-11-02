@@ -24,6 +24,12 @@ const themeOptions = {
             defaultProps: {
                 color: "primary"
             }
+        },
+
+        MuiStack: {
+            defaultProps: {
+                spacing: 2
+            }
         }
     }
 };

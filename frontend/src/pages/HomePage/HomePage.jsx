@@ -1,4 +1,5 @@
 import { Link } from "@mui/material";
+import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import {
   Card,
@@ -7,6 +8,7 @@ import {
   OutlinedInput,
   Box,
   Button,
+  Stack,
 } from "@mui/material";
 import {
   ValidatorForm,
@@ -15,7 +17,11 @@ import {
   ValidatorFormSubmitButton,
 } from "../../components/ValidatorForm";
 
+import ThresholdExplorer from "../../components/ThresholdExplorer/ThresholdExplorer";
+
 export default function HomePage() {
+  const [threshold, setThreshold] = useState(0.5);
+
   function validate(values) {
     const errors = {}
 
@@ -26,40 +32,44 @@ export default function HomePage() {
   }
 
   return (
-    <>
+    <Stack>
       <Typography variant="h4">Get Started</Typography>
 
-      <Card sx={{ marginTop: 1 }}>
-          <CardContent>
-            <ValidatorForm
-              initialValues={{
-                text: ""
-              }}
-              onSubmit={values => {alert(JSON.stringify(values))}}
-              onValidate={validate}
-            >
-              <Box
-              sx={{display:"flex",flexDirection:"column",gap:2}}
+        <Card>
+            <CardContent>
+              <ValidatorForm
+                initialValues={{
+                  text: ""
+                }}
+                onSubmit={values => {}}
+                onValidate={validate}
               >
-                <ValidatorFormField
-                  name="text"
-                  label="Sweep your chosen text here..."
-                  required
-                  sx={{ width: "100%" }}
-                  inputConstructor={(inputProps) => (
-                    <OutlinedInput {...inputProps} multiline rows={10} />
-                  )}
-                />
+                <Stack>
+                  <ValidatorFormField
+                    name="text"
+                    label="Sweep your chosen text here..."
+                    required
+                    sx={{ width: "100%" }}
+                    inputConstructor={(inputProps) => (
+                      <OutlinedInput {...inputProps} multiline rows={10} />
+                    )}
+                  />
 
-                <Box sx={{ display: "flex", justifyContent: "right" }}>
-                  <ValidatorFormSubmitButton>Sweep</ValidatorFormSubmitButton>
-                </Box>
+                  <Box sx={{ display: "flex", justifyContent: "right" }}>
+                    <ValidatorFormSubmitButton>Sweep</ValidatorFormSubmitButton>
+                  </Box>
 
-                <ValidatorFormServerResponse />
-              </Box>
-            </ValidatorForm>
+                  <ValidatorFormServerResponse />
+                </Stack>
+              </ValidatorForm>
+            </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent>
+            <ThresholdExplorer threshold={threshold} setThreshold={setThreshold} />
           </CardContent>
-      </Card>
-    </>
+        </Card>
+    </Stack>
   );
 }

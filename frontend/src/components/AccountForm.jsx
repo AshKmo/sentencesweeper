@@ -5,6 +5,7 @@ import {
   Box,
   OutlinedInput,
   Link,
+  Stack,
 } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import Logo from "../components/Logo";
@@ -105,20 +106,20 @@ export default function AccountForm({ signUp }) {
   }
 
   return (
-    <Box
-      sx={{ display: "flex", alignItems: "center", flexDirection: "column" }}
+    <Stack
+      sx={{ alignItems: "center" }}
     >
       <Logo />
 
       {/* noValidate turns off the browser's own error bubbles – we show our own messages */}
-      <Card sx={{ marginTop: 1, display: "inline-block" }}>
+      <Card>
         <CardContent>
           <ValidatorForm
             initialValues={initialValues}
             onSubmit={fakeRegister}
             onValidate={validate}
           >
-            <Box sx={{ display: "flex", gap: 2, flexDirection: "column" }}>
+            <Stack>
               {/*
                 <Field id={idFor('email')} label="Student email" required hint="We send the confirmation here." error={errorFor('email')}>
                   <input type="email" autoComplete="email" required {...inputProps('email')} placeholder="alex@student.example.edu.au" />
@@ -187,10 +188,10 @@ export default function AccountForm({ signUp }) {
                   </Link>
                 </Typography>
               }
-            </Box>
+            </Stack>
           </ValidatorForm>
         </CardContent>
       </Card>
-    </Box>
+    </Stack>
   );
 }

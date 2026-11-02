@@ -19,7 +19,7 @@ class MLPModel:
             "ai_model": [math.nan],
             "text": [text]
         })
-    
+
         # compute the feature values in the same way as the training process
         frame = add_features(frame)
     

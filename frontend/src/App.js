@@ -1,9 +1,11 @@
 import { lazy, createContext, useContext, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
-import { Layout } from "./components/Layout.jsx";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { Layout } from "./components/Layout";
 
 // load all pages from their respective JSX files
+const ErrorFallbackPage = lazy(() => import(`./pages/ErrorFallbackPage/ErrorFallbackPage.jsx`));
 const HomePage = lazy(() => import(`./pages/HomePage/HomePage.jsx`));
 const AboutPage = lazy(() => import(`./pages/AboutPage/AboutPage.jsx`));
 const LoginPage = lazy(() => import(`./pages/LoginPage/LoginPage.jsx`));
@@ -20,7 +22,11 @@ function Page({ title, children }) {
     document.title = combinedTitle;
   });
 
-  return <PageTitleContext value={combinedTitle}>{children}</PageTitleContext>;
+  return (
+    <ErrorBoundary fallback={<ErrorFallbackPage />}>
+      <PageTitleContext value={combinedTitle}>{children}</PageTitleContext>
+    </ErrorBoundary>
+  );
 }
 
 function App() {
