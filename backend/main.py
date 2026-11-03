@@ -65,9 +65,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class Cookies(BaseModel):
-    user_login_token : str
-
 class User(BaseModel):
     username: str
     email: str | None = None
@@ -117,11 +114,9 @@ async def predict(text_segment: str):
     classification = model.predict(text_segment)["ai"]
     return {"prob_ai": classification}
 
-@app.get("/mydetails/")
-async def get_cookies(cookies : Annotated[Cookies, Cookie()]):
-    return cookies
-
-# Experiment Code
+# @app.get("/mydetails/")
+# async def get_details(cookies : Annotated[Cookies, Cookie()]):
+    # return cookies
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
@@ -183,13 +178,6 @@ async def read_users_me(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> User:
     return current_user
-
-
-@app.get("/users/me/items/")
-async def read_own_items(
-    current_user: Annotated[User, Depends(get_current_active_user)],
-):
-    return [{"item_id": "Foo", "owner": current_user.username}]
 
 # user_id is automatically set when the user logins
 @app.get("/sweeps/{user_id}", response_model=SweepsResponse)
