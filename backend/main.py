@@ -11,7 +11,7 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel
 from sentencesweeper_model.model import MLPModel
 
-API_KEY = os.environ.get("API_KEY", "")
+os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
