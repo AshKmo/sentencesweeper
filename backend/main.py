@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
@@ -10,7 +11,7 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel
 from sentencesweeper_model.model import MLPModel
 
-SECRET_KEY = "e64c9a6983d63b396e53f0c40543e8b4c78a2ef28653a70517e2a8bbd71999fe"
+API_KEY = os.environ.get("API_KEY", "")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
