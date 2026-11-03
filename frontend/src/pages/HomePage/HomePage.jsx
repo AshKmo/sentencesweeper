@@ -11,11 +11,11 @@ import {
   Stack,
 } from "@mui/material";
 import {
-  ValidatorForm,
-  ValidatorFormField,
-  ValidatorFormServerResponse,
-  ValidatorFormSubmitButton,
-} from "../../components/ValidatorForm";
+  RuleValidatorForm,
+  RuleValidatorFormField,
+  RuleValidatorFormServerResponse,
+  RuleValidatorFormSubmitButton,
+} from "../../components/RuleValidatorForm";
 
 import ThresholdExplorer from "../../components/ThresholdExplorer/ThresholdExplorer";
 
@@ -37,15 +37,19 @@ export default function HomePage() {
 
         <Card>
             <CardContent>
-              <ValidatorForm
-                initialValues={{
-                  text: ""
+              <RuleValidatorForm
+                fields={{
+                  text: {
+                    initialValue: "",
+                    validationRules: [
+                      { label: "Between 100 and 10,000 characters long", message: "Must be 100 to 10,000 characters long", test: v => 100 <= v.length && v.length <= 100_000 }
+                    ]
+                  }
                 }}
-                onSubmit={values => {}}
-                onValidate={validate}
+                submitHandler={values => {}}
               >
                 <Stack>
-                  <ValidatorFormField
+                  <RuleValidatorFormField
                     name="text"
                     label="Sweep your chosen text here..."
                     required
@@ -56,12 +60,12 @@ export default function HomePage() {
                   />
 
                   <Box sx={{ display: "flex", justifyContent: "right" }}>
-                    <ValidatorFormSubmitButton>Sweep</ValidatorFormSubmitButton>
+                    <RuleValidatorFormSubmitButton>Sweep</RuleValidatorFormSubmitButton>
                   </Box>
 
-                  <ValidatorFormServerResponse />
+                  <RuleValidatorFormServerResponse />
                 </Stack>
-              </ValidatorForm>
+              </RuleValidatorForm>
             </CardContent>
         </Card>
 
