@@ -1,10 +1,12 @@
 import { FormHelperText } from "@mui/material";
 import { useId, useRef, useState, useContext } from "react";
-import { FormControl, InputLabel, Button, Alert, Box } from "@mui/material";
+import { FormControl, InputLabel, Button, Alert, Box, Stack, Typography } from "@mui/material";
+import { Check as CheckIcon, Close as CloseIcon, VerticalAlignBottom } from "@mui/icons-material"
 
-import { ValidatorFormContext } from "../hooks/ValidatorFormContext";
+import { RuleValidatorFormContext } from "../hooks/ruleValidatorFormContext";
+import { APIError } from "../hooks/apiContext";
 
-export function ValidatorFormField({
+export function RuleValidatorFormField({
   name,
   hint,
   required,
@@ -12,7 +14,7 @@ export function ValidatorFormField({
   inputConstructor,
   ...rest
 }) {
-  const fieldData = useContext(ValidatorFormContext).fieldData(name);
+  const fieldData = useContext(RuleValidatorFormContext).fieldData(name);
 
   const msgId = `${fieldData.id}-msg`;
 
@@ -28,6 +30,7 @@ export function ValidatorFormField({
     onBlur: fieldData.onInputBlur,
     "aria-invalid": Boolean(fieldData.error),
     "aria-describedby": msgId,
+    disabled: fieldData.submitting
   };
 
   return (
@@ -41,12 +44,44 @@ export function ValidatorFormField({
       <FormHelperText id={msgId} sx={{ contain: "inline-size" }}>
         {fieldData.error ?? hint}
       </FormHelperText>
+
+      <Stack spacing={2}>
+        <Stack sx={{ marginTop: 1, contain: "inline-size" }} spacing={0}>
+          {
+            fieldData.ruleData.map(rule => {
+              const color = rule.satisfied ? "success" : undefined;
+
+              const iconProps = {
+                color,
+                fontSize: "inherit",
+                sx: {
+                  fontSize: "19px"
+                }
+              };
+
+              return (
+                  <Stack direction="row" spacing={1} key={rule.label}>
+                    {rule.satisfied ? <CheckIcon {...iconProps} /> : <CloseIcon {...iconProps} />}
+                    <Typography color={color} variant="caption">{rule.label}</Typography>
+                  </Stack>
+              );
+            })
+          }
+        </Stack>
+
+        {
+          fieldData.serverError &&
+            <Alert severity="error" variant="outlined">
+              {fieldData.serverError}
+            </Alert>
+        }
+      </Stack>
     </FormControl>
   );
 }
 
-export function ValidatorFormSubmitButton({ children, ...props }) {
-  const formData = useContext(ValidatorFormContext);
+export function RuleValidatorFormSubmitButton({ children, ...props }) {
+  const formData = useContext(RuleValidatorFormContext);
 
   return (
     <Button
@@ -60,8 +95,8 @@ export function ValidatorFormSubmitButton({ children, ...props }) {
   );
 }
 
-export function ValidatorFormServerResponse({ ...props }) {
-  const formData = useContext(ValidatorFormContext);
+export function RuleValidatorFormServerResponse({ ...props }) {
+  const formData = useContext(RuleValidatorFormContext);
 
   return (
     <>
@@ -74,24 +109,41 @@ export function ValidatorFormServerResponse({ ...props }) {
   );
 }
 
-export function ValidatorForm({
-  initialValues,
-  onSubmit,
-  onValidate,
+export function RuleValidatorForm({
+  submitHandler,
+  fields,
   children,
 }) {
+  const initialValues = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.initialValue]))
+  const validationRules = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.validationRules]))
+
   const [values, setValues] = useState(initialValues);
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [serverResponseType, setServerResponseType] = useState(null);
   const [serverResponse, setServerResponse] = useState(null);
+  const [serverErrors, setServerErrors] = useState({})
   const formRef = useRef(null);
   const fileRef = useRef(null);
   const uid = useId();
 
   //const { showToast } = useToast();
 
-  const errors = onValidate({ ...initialValues, ...values }); // derived every render – always up to date
+  function validate(values) {
+    const errors = {};
+
+    for (const fieldName in validationRules) {
+      for (const rule of validationRules[fieldName]) {
+        if (!rule.test(values[fieldName], values)) {
+          errors[fieldName] = rule.message;
+        }
+      }
+    }
+
+    return errors;
+  }
+
+  const errors = validate({ ...initialValues, ...values }); // derived every render – always up to date
   const errorFor = (name) => (touched[name] ? errors[name] : undefined);
 
   // ONE handler for every input type.
@@ -120,6 +172,12 @@ export function ValidatorForm({
       id: `${uid}-${name}`,
       value: values[name],
       error: errorFor(name),
+      serverError: serverErrors[name],
+      ruleData: (validationRules[name] || []).map(rule => ({
+        label: rule.label,
+        satisfied: rule.test(values[name], values)
+      })),
+      submitting,
       onInputChange: handleChange,
       onInputBlur: handleBlur,
     };
@@ -130,7 +188,7 @@ export function ValidatorForm({
     setServerResponseType(null);
     setServerResponse(null);
     setTouched(
-      Object.fromEntries(Object.keys(initialValues).map((key) => [key, true])),
+      Object.fromEntries(Object.keys(fields).map((key) => [key, true])),
     );
 
     const invalidFields = Object.keys(errors);
@@ -145,15 +203,29 @@ export function ValidatorForm({
 
     setSubmitting(true);
     try {
-      const response = await onSubmit(values);
+      const response = await submitHandler(values);
 
-      setServerResponseType("success");
-      setServerResponse(response);
+      if (response) {
+        if (response.generalError) {
+          setServerResponseType("error");
+          setServerResponse(response.generalError);
+        }
 
-      //showToast({ type: 'success', title: 'Team registered', message: `Welcome aboard, ${values.fullName}!` });
+        if (response.fieldErrors) {
+          setServerErrors(response.fieldErrors);
+        }
+
+        if (response.message) {
+          setServerResponseType("success");
+          setServerResponse(response);
+        }
+      }
     } catch (error) {
       setServerResponseType("error");
-      setServerResponse(error.message);
+      setServerResponse(error instanceof APIError ? error.message : (() => {
+        console.error(error);
+        return "An unexpected error occurred";
+      })());
     } finally {
       setSubmitting(false); // runs after success AND failure
     }
@@ -179,12 +251,7 @@ export function ValidatorForm({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
-      <fieldset
-        disabled={submitting}
-        style={{ border: 0, padding: 0, margin: 0 }}
-      >
-        <ValidatorFormContext value={formData}>{children}</ValidatorFormContext>
-      </fieldset>
+      <RuleValidatorFormContext value={formData}>{children}</RuleValidatorFormContext>
     </form>
   );
 }

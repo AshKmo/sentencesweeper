@@ -20,7 +20,8 @@ import {
   OutlinedInput,
   Button,
   Link,
-  SvgIcon
+  SvgIcon,
+  Stack
 } from "@mui/material";
 import {
   Password,
@@ -32,10 +33,10 @@ import { Link as RouterLink } from "react-router-dom";
 
 export default function Logo({isMobile}) {
   return (
-    <Box sx={{display:"flex", gap: 2}}>
+    <Stack direction="row">
       <img alt="SentenceSweeper logo" src="logo.svg" style={{height:"40px"}} />
 
       {!isMobile && <Typography variant="h5">SentenceSweeper</Typography>}
-    </Box>
+    </Stack>
   );
 }

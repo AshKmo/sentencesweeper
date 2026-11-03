@@ -9,6 +9,10 @@ import './styles/index.css';
 
 import { theme } from "./themes/Theme";
 
+import SnackbarProvider from './components/SnackbarProvider';
+
+import { APIProvider } from './components/APIProvider';
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
@@ -16,7 +20,11 @@ root.render(
     <BrowserRouter>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <App />
+        <SnackbarProvider>
+          <APIProvider>
+            <App />
+          </APIProvider>
+        </SnackbarProvider>
       </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
