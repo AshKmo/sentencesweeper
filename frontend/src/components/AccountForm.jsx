@@ -76,7 +76,7 @@ const FIELDS = {
   },
 };
 
-export default function AccountForm() {
+export default function AccountForm({signupHandler, loginHandler}) {
   const [signUp, setSignUp] = useState(false);
 
   return (
@@ -87,9 +87,9 @@ export default function AccountForm() {
         <CardContent>
           <Stack>
             {signUp ? (
-              <SignUpForm onSwitch={() => setSignUp(false)} />
+              <SignUpForm submitHandler={signupHandler} onSwitch={() => setSignUp(false)} />
             ) : (
-              <LoginForm />
+              <LoginForm submitHandler={loginHandler} />
             )}
 
             <Typography>
@@ -105,20 +105,12 @@ export default function AccountForm() {
   );
 }
 
-function SignUpForm() {
-  const api = useContext(APIContext);
-
-  async function submitHandler(values) {
-    try {
-      await api.signUp(values.username, values.email, values.password);
-    } catch (error) {
-      if (error.formErrors) return error.formErrors;
-      throw error;
-    }
-  }
-
+function SignUpForm({submitHandler}) {
   return (
-    <RuleValidatorForm fields={FIELDS} submitHandler={submitHandler}>
+    <RuleValidatorForm
+    fields={FIELDS}
+    submitHandler={values => submitHandler(values.username, values.email, values.password)}
+    >
       <Stack spacing={3}>
         <RuleValidatorFormField
           name="username"
@@ -160,22 +152,11 @@ function SignUpForm() {
   );
 }
 
-function LoginForm() {
-  const api = useContext(APIContext);
-
-  async function submitHandler(values) {
-    try {
-      await api.login(values.username, values.password);
-    } catch (error) {
-      if (error.formErrors) return error.formErrors;
-      throw error;
-    }
-  }
-
+function LoginForm({submitHandler}) {
   return (
     <RuleValidatorForm
       fields={(({ username, password }) => ({ username, password }))(FIELDS)}
-      submitHandler={submitHandler}
+      submitHandler={values => submitHandler(values.username, values.password)}
     >
       <Stack spacing={3}>
         <RuleValidatorFormField

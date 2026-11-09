@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, useContext } from "react";
 
 export class APIError extends Error {
     constructor(message, status = 0, detail) {
@@ -8,7 +8,7 @@ export class APIError extends Error {
         this.status = status;
         this.detail = detail;
     }
-    
+
     get isOffline() {
         return this.status === 0;
     }
@@ -35,3 +35,7 @@ export class APIError extends Error {
 }
 
 export const APIContext = createContext(null);
+
+export function useAPIContext() {
+    return useContext(APIContext);
+}

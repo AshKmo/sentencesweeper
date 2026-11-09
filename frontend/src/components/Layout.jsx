@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 import {
   AppBar,
   Toolbar,
@@ -9,6 +9,8 @@ import {
   ListItemIcon,
   Box,
   Paper,
+  Button,
+  Avatar
 } from "@mui/material";
 import {
   Menu as MenuIcon,
@@ -19,10 +21,36 @@ import {
 } from "@mui/icons-material";
 import { Outlet, NavLink } from "react-router-dom";
 import Logo from "../components/Logo";
+import { useAPIContext } from "../hooks/apiContext";
 
 import { useIsMobile } from "../hooks/hooks";
 
+function AvatarMenu() {
+  const api = useAPIContext();
+
+  const [open, setOpen] = useState(false);
+
+  const menuId = useId();
+
+  return <IconButton
+             onClick={
+                () => setOpen(open => !open)
+              }
+            aria-controls={open ? menuId : undefined}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            >
+              <Avatar>{api.session.username[0].toUpperCase()}</Avatar>
+
+              <Menu>
+                
+              </Menu>
+            </IconButton>;
+}
+
 export function Layout() {
+  const api = useAPIContext();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isMobile = useIsMobile();
@@ -47,6 +75,12 @@ export function Layout() {
           )}
 
           <Logo isMobile={isMobile} />
+
+          <Box sx={{ flexGrow: 1 }} />
+
+          {api.session &&
+            <AvatarMenu />
+          }
         </Toolbar>
       </AppBar>
 
@@ -70,6 +104,8 @@ export function Layout() {
 }
 
 export function Sidebar({ open = false, isMobile = false, onNavigate = () => {} }) {
+  const api = useAPIContext();
+
   return (
     <Paper
       className="sidebar"
@@ -81,7 +117,11 @@ export function Sidebar({ open = false, isMobile = false, onNavigate = () => {} 
       {[
         [HomeIcon, "Home", "/"],
         [InfoIcon, "About", "/about"],
-        [LoginIcon, "Login", "/login"],
+
+        ...(api.session ? [
+        ] : [
+          [LoginIcon, "Login", "/login"]
+        ]),
       ].map((loc, i) => {
         const CurrentItemIcon = loc[0];
 

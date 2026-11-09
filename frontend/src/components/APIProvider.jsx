@@ -4,21 +4,39 @@ import { Alert } from "@mui/material";
 import { SnackbarContext } from "../hooks/snackbarContext";
 import { APIContext, APIError } from "../hooks/apiContext";
 
+import { delay } from "../helpers/delay";
+import { UNSAFE_createClientRoutesWithHMRRevalidationOptOut } from "react-router-dom";
+
+// since the FastAPI backend responds very quickly in some cases, we won't be able to test the "Loading" UI states unless we introduce an additional delay
+const API_DEMO_DELAY = process.env.API_DEMO_DELAY ?? 0;
+
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
 
 const SESSION_LOCALSTORAGE_KEY = "ss_session";
+
+export class Session {
+    constructor(token, exp, username) {
+        this.token = token;
+        this.exp = exp;
+        this.username = username;
+    }
+}
 
 export function APIProvider({children}) {
     const { showSnackbar } = useContext(SnackbarContext);
 
     const [session, setSession] = useState(() => {
-        try {
-            const storedSession = JSON.parse(sessionStorage.getItem(SESSION_LOCALSTORAGE_KEY));
+        let storedSession;
 
+        try {
+            storedSession = JSON.parse(sessionStorage.getItem(SESSION_LOCALSTORAGE_KEY));
+        } catch {}
+
+        if (storedSession) {
             if (storedSession.exp > Date.now()) {
                 return storedSession;
             }
-        } catch {}
+        }
 
         return null
     });
@@ -43,15 +61,20 @@ export function APIProvider({children}) {
         let response;
 
         try {
-            response = await fetch(url, {
-                method,
-                signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]),
-                headers: {
-                    ...(authenticate ? { "Authorization": `Bearer ${session.token}` } : {}),
-                    ...headers
-                },
-                body: !body || body instanceof FormData ? body : JSON.stringify(body)
-            });
+            response = (await Promise.all([
+                    fetch(url, {
+                    method,
+                    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]),
+                    headers: {
+                        ...(authenticate ? { "Authorization": `Bearer ${session.token}` } : {}),
+                        ...headers
+                    },
+                    body: !body || body instanceof FormData ? body : JSON.stringify(body)
+                }),
+
+                // since the FastAPI backend responds very quickly in some cases, we won't be able to test the "Loading" UI states unless we introduce an additional delay
+                delay(API_DEMO_DELAY)
+            ]))[0];
         } catch (error) {
             if (signal?.aborted) throw error;
 
@@ -95,11 +118,13 @@ export function APIProvider({children}) {
 
         const jwtFields = JSON.parse(atob(response.access_token.split(".")[1]));
 
-        setSession({
-            token: response.access_token,
-            exp: jwtFields.exp,
-            username: jwtFields.sub
-        });
+        setSession(
+            new Session(
+                response.access_token,
+                jwtFields.exp * 1000, // the backend returns the current time in seconds, but JavaScript uses milliseconds for Date.now()
+                jwtFields.sub
+            )
+        );
 
         showSnackbar({
             content:
@@ -139,7 +164,8 @@ export function APIProvider({children}) {
     const contextValues = {
         apiRequest,
         login,
-        signUp
+        signUp,
+        session
     };
 
     return <APIContext value={contextValues}>{children}</APIContext>
