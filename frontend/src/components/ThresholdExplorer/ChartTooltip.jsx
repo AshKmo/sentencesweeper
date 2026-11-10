@@ -23,6 +23,20 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import {
+  Typography,
+  Box,
+  Stack,
+  Card,
+  Paper,
+  Tooltip
+} from "@mui/material";
+
+import {
+  Square as SquareIcon,
+  HorizontalRule as HorizontalRuleIcon
+} from "@mui/icons-material";
+
 const GAP = 14; // px between the point and the card
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -53,11 +67,13 @@ export default function ChartTooltip({ x, y, width, title, placement = 'side', c
     : side === 'below' ? y + offset : y - h - offset;
 
   return (
-    <div ref={cardRef} className="viz-tooltip"
+    <Paper elevation={0} ref={cardRef} className="viz-tooltip" sx={{padding: 1}}
       style={{ left, top, width: 'max-content', maxWidth: Math.min(300, width) }}>
-      {title && <div className="viz-tooltip-title d3ml-tooltip-title">{title}</div>}
-      {children}
-    </div>
+        <Stack spacing={0}>
+        {title && <Typography variant="caption" className="viz-tooltip-title d3ml-tooltip-title">{title}</Typography>}
+        {children}
+      </Stack>
+    </Paper>
   );
 }
 
@@ -69,10 +85,11 @@ export default function ChartTooltip({ x, y, width, title, placement = 'side', c
  */
 export function TooltipRow({ color, keyType = 'swatch', label, detail, value }) {
   return (
-    <div className="viz-tooltip-row">
-      {color && <span className={keyType === 'line' ? 'viz-key-line' : 'viz-swatch'} style={{ background: color }} />}
+    <Box className="viz-tooltip-row">
+      <Typography variant="caption">{color && keyType === 'line' ? <HorizontalRuleIcon color={color} fontSize="inherit" /> : <SquareIcon color={color} fontSize="inherit" />} {label} {detail}<span style={{marginLeft: "auto"}}>{value}</span></Typography>
+      {/* {color && <span className={keyType === 'line' ? 'viz-key-line' : 'viz-swatch'} style={{ background: color }} />}
       <span className="d3ml-tip-label">{label}{detail && <span className="subtle"> {detail}</span>}</span>
-      <strong className="d3ml-tip-value">{value}</strong>
-    </div>
+      <strong className="d3ml-tip-value">{value}</strong> */}
+    </Box>
   );
 }

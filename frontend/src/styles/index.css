@@ -3,7 +3,7 @@
   flex-direction: row;
 }
 
-@media (min-width: 600px) {
+@media (min-width: 700px) {
   .sidebar-main-container {
     padding-left: 200px;
   }
@@ -23,7 +23,42 @@
 }
 
 .main {
-  overflow: scroll;
+  overflow-y: scroll;
   flex-grow: 1;
   padding: 20px;
 }
+
+.viz-tooltip {
+  position: absolute;
+  min-width: 120px;
+  max-width: 260px;
+}
+
+/* .viz-tooltip {
+  position: absolute;
+  z-index: 10;
+  min-width: 120px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.viz-tooltip-title {
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.viz-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.viz-tooltip-row strong {
+  font-variant-numeric: tabular-nums;
+} */

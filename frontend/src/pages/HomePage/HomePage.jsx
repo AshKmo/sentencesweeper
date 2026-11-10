@@ -9,6 +9,7 @@ import {
   Box,
   Button,
   Stack,
+  Grid
 } from "@mui/material";
 import {
   RuleValidatorForm,
@@ -18,8 +19,11 @@ import {
 } from "../../components/RuleValidatorForm";
 
 import ThresholdExplorer from "../../components/ThresholdExplorer/ThresholdExplorer";
+import { useAPIContext } from "../../hooks/apiContext";
 
 export default function HomePage() {
+  const api = useAPIContext();
+
   const [threshold, setThreshold] = useState(0.5);
 
   function validate(values) {
@@ -46,18 +50,33 @@ export default function HomePage() {
                     ]
                   }
                 }}
-                submitHandler={values => {}}
+                submitHandler={async text => {
+                  try {
+                    await api.predict(text);
+                  } catch (error) {
+                    if (error.formErrors) return error.formErrors;
+                    throw error;
+                  }
+                }}
               >
                 <Stack>
-                  <RuleValidatorFormField
-                    name="text"
-                    label="Sweep your chosen text here..."
-                    required
-                    sx={{ width: "100%" }}
-                    inputConstructor={(inputProps) => (
-                      <OutlinedInput {...inputProps} multiline rows={10} />
-                    )}
-                  />
+                  <Grid container>
+                    <Grid size="grow">
+                      <RuleValidatorFormField
+                        name="text"
+                        label="Sweep your chosen text here..."
+                        required
+                        sx={{ width: "100%" }}
+                        inputConstructor={(inputProps) => (
+                          <OutlinedInput {...inputProps} multiline rows={10} />
+                        )}
+                      />
+                    </Grid>
+
+                    <Grid size="auto">
+                      <Typography></Typography>
+                    </Grid>
+                  </Grid>
 
                   <Box sx={{ display: "flex", justifyContent: "right" }}>
                     <RuleValidatorFormSubmitButton>Sweep</RuleValidatorFormSubmitButton>

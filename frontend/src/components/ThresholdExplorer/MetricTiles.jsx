@@ -4,6 +4,15 @@
  * Each tile also shows the change compared with the default threshold (0.5),
  * coloured by whether that change is GOOD (for FPR, lower is better).
  */
+
+import {
+  Box,
+  Paper,
+  Typography,
+  LinearProgress,
+  Stack,
+  Grid
+} from "@mui/material";
 import { SouthEast as ArrowDownRight, NorthEast as ArrowUpRight } from '@mui/icons-material';
 import { pct } from './chart.js';
 
@@ -17,7 +26,7 @@ const TILES = [
 
 export default function MetricTiles({ metrics, baseline }) {
   return (
-    <ul className="d3ml-tiles" aria-label="Metrics at the current threshold">
+    <Grid container spacing={2} className="d3ml-tiles" aria-label="Metrics at the current threshold">
       {TILES.map((tile) => {
         const value = metrics[tile.key];
         const delta = value - baseline[tile.key];
@@ -26,22 +35,26 @@ export default function MetricTiles({ metrics, baseline }) {
         const good = delta > 0 === tile.higherIsBetter;
         const Arrow = delta > 0 ? ArrowUpRight : ArrowDownRight;
         return (
-          <li key={tile.key} className="d3ml-tile" title={tile.hint}>
-            <span className="d3ml-tile-label">{tile.label}</span>
-            <strong className="d3ml-tile-value">{pct(value)}</strong>
-            {/* A thin meter under the number: the value as a proportion of 100% */}
-            <span className="d3ml-meter" aria-hidden="true"><span style={{ width: `${value * 100}%` }} /></span>
-            <span className={`d3ml-delta ${flat ? '' : good ? 'is-good' : 'is-bad'}`}>
-              {flat ? 'same as at 0.50' : (
-                <>
-                  <Arrow size={14} aria-hidden="true" />
-                  {delta > 0 ? '+' : '−'}{points} pts vs 0.50
-                </>
-              )}
-            </span>
-          </li>
+          <Grid size={1} key={tile.key} className="d3ml-tile" title={tile.hint} sx={{minWidth: "160px"}}>
+            <Paper elevation={6} sx={{padding: 1}}>
+              <Stack spacing={0.5}>
+                <Typography className="d3ml-tile-label">{tile.label}</Typography>
+                <Typography variant="h5"><strong className="d3ml-tile-value">{pct(value)}</strong></Typography>
+                {/* A thin meter under the number: the value as a proportion of 100% */}
+                <LinearProgress className="d3ml-meter" aria-hidden="true" variant="determinate" value={value * 100} />
+                <Stack direction="horizontal">
+                  <Typography variant="caption" color={flat ? undefined : good ? "success" : "error"}>{flat ? 'Same as at 0.50' : (
+                    <>
+                      <Arrow fontSize="inherit" aria-hidden="true" />
+                      {delta > 0 ? '+' : '−'}{points} pts vs 0.50
+                    </>
+                  )}</Typography>
+                </Stack>
+              </Stack>
+            </Paper>
+          </Grid>
         );
       })}
-    </ul>
+    </Grid>
   );
 }

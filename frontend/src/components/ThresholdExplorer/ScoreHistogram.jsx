@@ -14,9 +14,22 @@ import ChartTooltip, { TooltipRow } from './ChartTooltip.jsx';
 import { columnPath, num, pct } from './chart.js';
 import useThresholdDrag from './useThresholdDrag.js';
 import { CLASSES } from './phishingData.js';
+import { useTheme } from "@mui/material/styles";
 
+import {
+  Stack,
+  Box,
+  Grid,
+  Typography
+} from "@mui/material";
+
+import {
+  Square as SquareIcon
+} from "@mui/icons-material";
+
+//const BINS = 40;
 const BINS = 40;
-const HEIGHT = 290;
+const HEIGHT = 400;
 const M = { top: 34, right: 12, bottom: 40, left: 46 };
 
 export default function ScoreHistogram({ rows, threshold, onThresholdChange, mode, matrix }) {
@@ -53,7 +66,9 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
 
   const tx = x(threshold);
   const band = x(1 / BINS) - x(0);
-  const barW = Math.min(24, Math.max(1, band - 2)); // 2px surface gap between neighbours
+  //const maxBarW = 24
+  const maxBarW = 40
+  const barW = Math.min(maxBarW, Math.max(1, band - 2)); // 2px surface gap between neighbours
   const plotRight = width - M.right;
 
   function bars(classIndex) {
@@ -65,22 +80,47 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
     );
   }
 
+  const theme = useTheme();
+
   return (
     <figure className="d3ml-figure">
-      <figcaption className="d3ml-figure-title">Score distribution by true class</figcaption>
-      <ul className="viz-legend">
+      <Stack>
+      <figcaption className="d3ml-figure-title"><Typography variant="h6">Score distribution by true class</Typography></figcaption>
+      <Grid columnSpacing={2} rowSpacing={1} container>
         {CLASSES.map((c) => (
-          <li key={c.name}>
-            <span className="viz-swatch" style={{ background: c.color }} />
-            {c.name} ({num(bins[c.label].reduce((s, b) => s + b.count, 0))})
-          </li>
+          <Grid key={c.name}>
+            <Typography variant="body2"><SquareIcon color={c.color} fontSize="inherit" /> {c.name} ({num(bins[c.label].reduce((s, b) => s + b.count, 0))})</Typography>
+          </Grid>
         ))}
-        <li className="subtle">Faded bars = classified correctly · strong bars = errors</li>
-      </ul>
-      <div className="viz" ref={ref}>
+        <Grid><Typography variant="body2">Faded bars = classified correctly; strong bars are errors</Typography></Grid>
+      </Grid>
+      <div className="viz" ref={ref} style={{position: "relative"}}>
         {width > 0 && (
           <svg width={width} height={HEIGHT} role="group"
             aria-label={`Mirrored histogram of model scores. Threshold ${threshold.toFixed(2)}: ${matrix.fp} false positives above it, ${matrix.fn} missed phishing URLs below it.`}>
+            <style>
+              {`
+                svg {
+                  fill: white;
+                  font-size: 12px;
+                }
+                .viz-grid {
+                  stroke: #ffffff66;
+                }
+                .d3ml-handle {
+                  fill: transparent;
+                  stroke: white
+                }
+                .d3ml-handle text {
+                  fill: white;
+                  stroke: none;
+                }
+                .d3ml-handle line {
+                  stroke: white;
+                }
+              `}
+            </style>
+
             <defs>
               <clipPath id={`${uid}-fp`}><rect x={tx} y={0} width={Math.max(0, width - tx)} height={HEIGHT} /></clipPath>
               <clipPath id={`${uid}-fn`}><rect x={0} y={0} width={Math.max(0, tx)} height={HEIGHT} /></clipPath>
@@ -111,10 +151,10 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
             </text>
 
             {/* Layer 1: all bars, faded. Layers 2 + 3: the ERRORS, clipped to their side of the line */}
-            <g style={{ fill: CLASSES[0].color, opacity: 0.4 }}>{bars(0)}</g>
-            <g style={{ fill: CLASSES[1].color, opacity: 0.4 }}>{bars(1)}</g>
-            <g style={{ fill: CLASSES[0].color }} clipPath={`url(#${uid}-fp)`}>{bars(0)}</g>
-            <g style={{ fill: CLASSES[1].color }} clipPath={`url(#${uid}-fn)`}>{bars(1)}</g>
+            <g style={{ fill: theme.palette[CLASSES[0].color].main, opacity: 0.2 }}>{bars(0)}</g>
+            <g style={{ fill: theme.palette[CLASSES[1].color].main, opacity: 0.2 }}>{bars(1)}</g>
+            <g style={{ fill: theme.palette[CLASSES[0].color].main }} clipPath={`url(#${uid}-fp)`}>{bars(0)}</g>
+            <g style={{ fill: theme.palette[CLASSES[1].color].main }} clipPath={`url(#${uid}-fn)`}>{bars(1)}</g>
             <line className="d3ml-baseline" x1={M.left} x2={plotRight} y1={mid} y2={mid} />
 
             {/* Selective direct labels: the two error counts, next to the line (the halo keeps them readable over bars) */}
@@ -131,7 +171,7 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
             )}
 
             {/* The drag surface: the whole plot area (a big, forgiving hit target). A tap moves the line too. */}
-            <rect ref={overlayRef} className="d3ml-drag-surface" x={M.left} y={M.top}
+            <rect ref={overlayRef} style={{fill: "transparent"}} className="d3ml-drag-surface" x={M.left} y={M.top}
               width={Math.max(0, plotRight - M.left)} height={HEIGHT - M.top - M.bottom}
               onPointerMove={handlePointerMove} onPointerLeave={() => setHoverBin(null)} onClick={handleSurfaceClick} />
 
@@ -145,6 +185,7 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
             </g>
           </svg>
         )}
+
         {hoverBin !== null && !dragging && width > 0 && (
           <ChartTooltip x={x((hoverBin + 0.5) / BINS)} y={mid} width={width}
             title={`Score ${(hoverBin / BINS).toFixed(3)} – ${((hoverBin + 1) / BINS).toFixed(3)}`}>
@@ -157,6 +198,7 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
           </ChartTooltip>
         )}
       </div>
+      </Stack>
     </figure>
   );
 }

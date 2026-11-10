@@ -149,6 +149,16 @@ export function APIProvider({children}) {
         });
     }
 
+    async function predict(text) {
+        return await apiRequest("/predict", {
+            method: "POST",
+            body: {
+                text
+            },
+            authenticate: !!session
+        });
+    }
+
     async function signUp(username, email, password) {
         const response = await apiRequest("/createuser", {
             method: "POST",
@@ -166,6 +176,7 @@ export function APIProvider({children}) {
         login,
         logout,
         signUp,
+        predict,
         session
     };
 

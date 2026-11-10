@@ -1,6 +1,8 @@
 import { lazy, createContext, useContext, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
+import { Box } from "@mui/material";
+
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 
@@ -24,7 +26,13 @@ function Page({ title, children }) {
 
   return (
     <ErrorBoundary fallback={<ErrorFallbackPage />}>
-      <PageTitleContext value={combinedTitle}>{children}</PageTitleContext>
+      <PageTitleContext value={combinedTitle}>
+        <Box sx={{display: "flex", justifyContent: "center"}}>
+          <Box sx={{maxWidth: "1000px", minWidth: 0}}>
+            {children}
+          </Box>
+        </Box>
+      </PageTitleContext>
     </ErrorBoundary>
   );
 }

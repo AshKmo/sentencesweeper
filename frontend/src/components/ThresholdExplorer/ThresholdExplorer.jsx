@@ -100,7 +100,7 @@ export default function ThresholdExplorer({threshold, setThreshold}) {
         </Box>
       </Box>
 
-      <ToggleButtonGroup value={mode} onChange={(e, value) => setMode(value)}>
+      <ToggleButtonGroup value={mode} exclusive onChange={(e, value) => setMode(value)}>
         <ToggleButton value="share">% of class</ToggleButton>
         <ToggleButton value="count">Raw counts</ToggleButton>
       </ToggleButtonGroup>

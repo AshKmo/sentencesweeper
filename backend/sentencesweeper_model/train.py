@@ -13,9 +13,9 @@ from .train_test_constants import FEATURE_COLS
 from .add_features import add_features
 from .construct_model_pipelines import construct_model_pipelines
 
-RANDOM_STATE = 17
+RANDOM_STATE = 18
 
-TEST_SIZE = 500
+TEST_SIZE = 2000
 #TEST_SIZE = 50
 
 print("==== Reading data file ====")
