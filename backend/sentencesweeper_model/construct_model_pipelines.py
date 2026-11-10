@@ -18,14 +18,19 @@ def construct_model_pipelines():
         ("mlp", sklearn.neural_network.MLPClassifier(
             hidden_layer_sizes = (16, 16, 8),
             max_iter = 2000,
-            random_state = train_test_constants.RANDOM_STATE
+            random_state = 17
         ))
     ]
 
     # establish a model pipeline for each model using a StandardScaler to ensure normalisation of input features
-    pipes = [(name, sklearn.pipeline.Pipeline([
+    pipes = []
+
+    for name, model in models:
+        pipe = sklearn.pipeline.Pipeline([
             ("scaler", sklearn.preprocessing.StandardScaler()),
             ("model", model)
-    ])) for name, model in models]
+        ])
+
+        pipes.append((name, pipe))
 
     return pipes

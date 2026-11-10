@@ -146,7 +146,7 @@ export function APIProvider({children}) {
             >
                 You have been logged out{reason ? `; ${reason}` : ""}.
             </Alert>
-        })
+        });
     }
 
     async function signUp(username, email, password) {
@@ -164,6 +164,7 @@ export function APIProvider({children}) {
     const contextValues = {
         apiRequest,
         login,
+        logout,
         signUp,
         session
     };

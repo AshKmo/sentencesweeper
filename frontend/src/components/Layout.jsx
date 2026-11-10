@@ -1,4 +1,4 @@
-import { useState, useId } from "react";
+import { useState, useId, useRef } from "react";
 import {
   AppBar,
   Toolbar,
@@ -10,7 +10,11 @@ import {
   Box,
   Paper,
   Button,
-  Avatar
+  Avatar,
+  Menu,
+  MenuItem,
+  Stack,
+  Divider,
 } from "@mui/material";
 import {
   Menu as MenuIcon,
@@ -18,6 +22,7 @@ import {
   Home as HomeIcon,
   Info as InfoIcon,
   Login as LoginIcon,
+  Logout as LogoutIcon,
 } from "@mui/icons-material";
 import { Outlet, NavLink } from "react-router-dom";
 import Logo from "../components/Logo";
@@ -28,24 +33,63 @@ import { useIsMobile } from "../hooks/hooks";
 function AvatarMenu() {
   const api = useAPIContext();
 
+  const avatarRef = useRef();
+
   const [open, setOpen] = useState(false);
 
   const menuId = useId();
 
-  return <IconButton
-             onClick={
-                () => setOpen(open => !open)
-              }
-            aria-controls={open ? menuId : undefined}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            >
-              <Avatar>{api.session.username[0].toUpperCase()}</Avatar>
+  const userLetter = api.session.username[0].toUpperCase();
 
-              <Menu>
-                
-              </Menu>
-            </IconButton>;
+  function closeMenu() {
+    setOpen(false);
+  }
+
+  return (
+    <>
+      <IconButton
+        onClick={() => setOpen((open) => !open)}
+        aria-controls={open ? menuId : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        ref={avatarRef}
+      >
+        <TextAvatar>{userLetter}</TextAvatar>
+      </IconButton>
+
+      <Menu open={open} onClose={closeMenu} anchorEl={avatarRef.current}>
+        <MenuItem sx={{ pointerEvents: "none" }}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+            <ListItemIcon>
+              <TextAvatar>{userLetter}</TextAvatar>
+            </ListItemIcon>
+
+            <ListItemText>{api.session.username}</ListItemText>
+          </Stack>
+        </MenuItem>
+
+        <Divider />
+
+        <MenuItem
+          onClick={() => {
+            api.logout();
+
+            closeMenu();
+          }}
+        >
+          <ListItemIcon>
+            <LogoutIcon />
+          </ListItemIcon>
+
+          <ListItemText>Logout</ListItemText>
+        </MenuItem>
+      </Menu>
+    </>
+  );
+}
+
+function TextAvatar({ ...props }) {
+  return <Avatar {...props} />;
 }
 
 export function Layout() {
@@ -56,8 +100,8 @@ export function Layout() {
   const isMobile = useIsMobile();
 
   return (
-    <Box sx={{flexGrow: 1}}>
-      <AppBar sx={{position: "sticky", zIndex: 3}}>
+    <Box sx={{ flexGrow: 1 }}>
+      <AppBar sx={{ position: "sticky", zIndex: 3 }}>
         <Toolbar>
           {isMobile && (
             <>
@@ -67,7 +111,7 @@ export function Layout() {
                 edge="start"
                 aria-label="menu"
                 onClick={() => setSidebarOpen((prev) => !prev)}
-                sx={{marginRight: 1}}
+                sx={{ marginRight: 1 }}
               >
                 {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
               </IconButton>
@@ -78,9 +122,7 @@ export function Layout() {
 
           <Box sx={{ flexGrow: 1 }} />
 
-          {api.session &&
-            <AvatarMenu />
-          }
+          {api.session && <AvatarMenu />}
         </Toolbar>
       </AppBar>
 
@@ -89,11 +131,15 @@ export function Layout() {
           <Box
             className="sidebar-backdrop"
             onClick={() => setSidebarOpen(false)}
-            sx={{zIndex: 2}}
+            sx={{ zIndex: 2 }}
           ></Box>
         )}
 
-        <Sidebar open={sidebarOpen} isMobile={isMobile} onNavigate={() => setSidebarOpen(false)} />
+        <Sidebar
+          open={sidebarOpen}
+          isMobile={isMobile}
+          onNavigate={() => setSidebarOpen(false)}
+        />
 
         <Box className="main">
           <Outlet />
@@ -103,7 +149,11 @@ export function Layout() {
   );
 }
 
-export function Sidebar({ open = false, isMobile = false, onNavigate = () => {} }) {
+export function Sidebar({
+  open = false,
+  isMobile = false,
+  onNavigate = () => {},
+}) {
   const api = useAPIContext();
 
   return (
@@ -111,23 +161,27 @@ export function Sidebar({ open = false, isMobile = false, onNavigate = () => {} 
       className="sidebar"
       sx={{
         left: open || !isMobile ? 0 : -200,
-        zIndex: 2
+        zIndex: 2,
       }}
     >
       {[
         [HomeIcon, "Home", "/"],
         [InfoIcon, "About", "/about"],
 
-        ...(api.session ? [
-        ] : [
-          [LoginIcon, "Login", "/login"]
-        ]),
+        ...(api.session ? [] : [[LoginIcon, "Login", "/login"]]),
       ].map((loc, i) => {
         const CurrentItemIcon = loc[0];
 
         return (
-          <ListItemButton key={i} component={NavLink} to={loc[2]} onClick={onNavigate}>
-            <ListItemIcon><CurrentItemIcon color="primary" /></ListItemIcon>
+          <ListItemButton
+            key={i}
+            component={NavLink}
+            to={loc[2]}
+            onClick={onNavigate}
+          >
+            <ListItemIcon>
+              <CurrentItemIcon color="primary" />
+            </ListItemIcon>
             <ListItemText primary={loc[1]} />
           </ListItemButton>
         );

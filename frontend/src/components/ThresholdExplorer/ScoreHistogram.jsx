@@ -13,14 +13,11 @@ import useElementSize from './useElementSize.js';
 import ChartTooltip, { TooltipRow } from './ChartTooltip.jsx';
 import { columnPath, num, pct } from './chart.js';
 import useThresholdDrag from './useThresholdDrag.js';
+import { CLASSES } from './phishingData.js';
 
 const BINS = 40;
 const HEIGHT = 290;
 const M = { top: 34, right: 12, bottom: 40, left: 46 };
-const CLASSES = [
-  { label: 0, name: 'Legitimate', color: 'var(--chart-1)' },
-  { label: 1, name: 'Phishing', color: 'var(--chart-2)' },
-];
 
 export default function ScoreHistogram({ rows, threshold, onThresholdChange, mode, matrix }) {
   const [ref, { width }] = useElementSize();
