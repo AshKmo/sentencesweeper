@@ -28,7 +28,7 @@ import { Chip, Grid, Paper, TextField, Typography, Stack, Box } from "@mui/mater
 import { Square as SquareIcon } from "@mui/icons-material";
 import LabeledSlider from "../LabeledSlider.jsx";
 
-export default function ShapWaterfall({ texts }) {
+export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdChange }) {
   const theme = useTheme();
 
   const [topFeatures, setTopFeatures] = useState(6);
@@ -45,7 +45,7 @@ export default function ShapWaterfall({ texts }) {
 
   const [ref, { width }] = useElementSize();
   const gRef = useRef(null);
-  const [exampleId, setExampleId] = useState(texts[0].id);
+  const exampleId = textId;
   const [hoverId, setHoverId] = useState(null); // id of the hovered / focused / tapped row
   const example = texts.find((e) => e.id === exampleId);
   const BASE_RATE = example.base_rate;
@@ -58,7 +58,7 @@ export default function ShapWaterfall({ texts }) {
     const all = Object.entries(example.features)
       .map(([feature, [value, contribution]]) => ({
         id: feature,
-        label: `${feature} = ${value}`,
+        label: `${feature} = ${value.toFixed(2)}`,
         contribution,
       }))
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
@@ -103,7 +103,7 @@ export default function ShapWaterfall({ texts }) {
     ];
   }
 
-  const rows = useMemo(() => waterfallRows(example), [example, topFeatures]);
+  const rows = useMemo(() => waterfallRows(example), [example, topFeatures, texts]);
   const prediction = rows.at(-1).end;
   const hover = rows.find((d) => d.id === hoverId); // undefined once that feature leaves the top 6
 
@@ -112,7 +112,7 @@ export default function ShapWaterfall({ texts }) {
 
   // The label column is MEASURED (the longest label in the real font) instead of guessed – but it
   // never takes more than half the chart. On a narrow phone, longer names get an "…" (see below).
-  const labelWidth = useMemo(() => d3.max(ALL_LABELS, (s) => textWidth(s)), [topFeatures]);
+  const labelWidth = useMemo(() => d3.max(ALL_LABELS, (s) => textWidth(s)), [topFeatures, texts]);
   const M = {
     top: 26,
     right: width < 480 ? 42 : 52,
@@ -126,7 +126,7 @@ export default function ShapWaterfall({ texts }) {
   const xMax = Math.min(1, d3.max(rows, (d) => Math.max(d.start, d.end)) * 1.1);
   const x = useMemo(
     () => d3.scaleLinear([xMin, xMax], [M.left, width - M.right]),
-    [xMin, xMax, M.left, M.right, width, topFeatures],
+    [xMin, xMax, M.left, M.right, width, topFeatures, texts],
   );
   const y = useMemo(
     () =>
@@ -136,7 +136,7 @@ export default function ShapWaterfall({ texts }) {
           [M.top, M.top + rows.length * ROW],
         )
         .padding(0.25),
-    [rows, M.top, topFeatures],
+    [rows, M.top, topFeatures, texts],
   );
 
   useEffect(() => {
@@ -303,14 +303,14 @@ export default function ShapWaterfall({ texts }) {
       );
 
     return () => g.selectAll("*").interrupt();
-  }, [rows, x, y, width, height, M.left, M.top, M.bottom, topFeatures]);
+  }, [rows, x, y, width, height, M.left, M.top, M.bottom, topFeatures, texts]);
 
   // Highlight the active row with a class – CSS does the styling. (width: the <svg> re-mounts after the Code tab.)
   useEffect(() => {
     d3.select(gRef.current)
       .selectAll("g.d3ml-wf-row")
       .classed("is-active", (d) => d.id === hoverId);
-  }, [hoverId, rows, width, topFeatures]);
+  }, [hoverId, rows, width, topFeatures, texts]);
 
   const tipAbove = hover && y(hover.id) > height / 2; // tooltip under the row (over it for the lower rows)
 
@@ -332,7 +332,7 @@ export default function ShapWaterfall({ texts }) {
                 variant={selected ? "" : "outlined"}
                 key={e.id}
                 aria-pressed={selected}
-                onClick={() => setExampleId(e.id)}
+                onClick={() => onTextIdChange(e.id)}
                 label={
                   e.text.length > 20 ? e.text.substring(0, 20) + "..." : e.text
                 }

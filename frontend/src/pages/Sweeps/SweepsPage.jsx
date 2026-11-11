@@ -1,4 +1,4 @@
-import { Link as RouterLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   Typography,
   Stack,
@@ -17,7 +17,8 @@ import {
   Container,
   OutlinedInput,
   InputAdornment,
-  IconButton
+  IconButton,
+  Link
 } from "@mui/material";
 import { useAPIContext } from "../../hooks/apiContext";
 import { useState, useEffect } from "react";
@@ -37,13 +38,6 @@ export default function SweepsPage() {
       try {
         if (api.session) {
           setSweeps(await api.getSweeps());
-          setSweeps([
-            {
-              date: new Date(),
-              text: "This is a long example text to show what happens when it wraps. This is a long example text to show what happens when it wraps. This is a long example text to show what happens when it wraps.\nThis is a long example text to show what happens when it wraps. This is a long example text to show what happens when it wraps. This is a long example text to show what happens when it wraps.",
-              ai_confidence: 0.354312532346234234
-            }
-          ])
         }
       } catch (e) {
         console.error(e);
@@ -59,6 +53,7 @@ export default function SweepsPage() {
         <CardContent>
           {api.session ? (
             sweeps ? (
+              sweeps.length ? (
               <TableContainer>
                 <Table aria-label="sweeps table">
                   <TableHead>
@@ -87,6 +82,7 @@ export default function SweepsPage() {
                   </TableBody>
                 </Table>
               </TableContainer>
+              ) : <Typography>You currently have no Sweeps under your account. Head to <Link to="/" component={NavLink}>the homepage</Link> to submit one.</Typography>
             ) : <>
               <Stack sx={{alignItems: "center"}}>
                 <CircularProgress />

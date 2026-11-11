@@ -47,7 +47,7 @@ def _replace_atomically(path: Path, write) -> None:
 # pipeline_config algorithm from the Week 8 React showcase
 # TODO: credit
 # this retrieves the hyperparameters and configuration of the pipeline so that it can be added to the model metadata
-def pipeline_config(pipeline: Pipeline) -> str:
+def pipeline_config(pipeline) -> str:
     params = pipeline.get_params(deep=True)
     return " ".join(
         f"{key}={type(value).__name__ if hasattr(value, 'get_params') else repr(value)}"

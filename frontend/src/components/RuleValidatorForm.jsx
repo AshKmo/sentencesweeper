@@ -5,6 +5,7 @@ import { Check as CheckIcon, Close as CloseIcon, VerticalAlignBottom } from "@mu
 
 import { RuleValidatorFormContext } from "../hooks/ruleValidatorFormContext";
 import { APIError } from "../hooks/apiContext";
+import { SnackbarContext } from "../hooks/snackbarContext";
 
 export function RuleValidatorFormField({
   name,
@@ -127,7 +128,7 @@ export function RuleValidatorForm({
   const fileRef = useRef(null);
   const uid = useId();
 
-  //const { showToast } = useToast();
+  const { showSnackbar } = useContext(SnackbarContext);
 
   function validate(values) {
     const errors = {};
@@ -209,6 +210,13 @@ export function RuleValidatorForm({
         if (response.generalError) {
           setServerResponseType("error");
           setServerResponse(response.generalError);
+
+          showSnackbar({
+            content:
+            <Alert
+            severity="error"
+            >{response.generalError}</Alert>
+          });
         }
 
         if (response.fieldErrors) {
