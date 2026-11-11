@@ -7,7 +7,7 @@
 import * as d3 from 'd3';
 import { testSet } from './phishingData.js';
 import { confusionAt, metricsFrom } from './metrics.js';
-import { pct } from './chart.js';
+import { pct } from '../../helpers/chart.js';
 
 const rowAt = (threshold) => {
   const matrix = confusionAt(testSet, threshold);

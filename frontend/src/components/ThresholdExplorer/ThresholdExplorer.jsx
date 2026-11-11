@@ -16,7 +16,7 @@ import { testSet, PREVALENCE } from './phishingData.js';
 import {
   averagePrecision, bestF1Threshold, confusionAt, metricsFrom, rocAuc, thresholdCurve, thresholdForRecall,
 } from './metrics.js';
-import { prefersReducedMotion } from './chart.js';
+import { prefersReducedMotion } from '../../helpers/chart.js';
 import ScoreHistogram from './ScoreHistogram.jsx';
 import ConfusionMatrix from './ConfusionMatrix.jsx';
 import MetricTiles from './MetricTiles.jsx';
@@ -34,6 +34,7 @@ import {
   ToggleButtonGroup,
   ToggleButton
 } from "@mui/material"
+import LabeledSlider from '../LabeledSlider.jsx';
 
 // Things that never change are computed ONCE, outside the component.
 const CURVE = thresholdCurve(testSet); // every possible operating point
@@ -84,16 +85,13 @@ export default function ThresholdExplorer({threshold, setThreshold}) {
   useEffect(() => () => timerRef.current?.stop(), []); // stop the timer on unmount
 
   return (
-    <Stack>
-      <Box sx={{display: "flex", flexWrap: "wrap", gap: 1}}>
+    <Stack sx={{justifyContent: "center"}}>
+      <Box sx={{display: "flex", flexWrap: "wrap", columnGap: 4}}>
         <Box sx={{width: "200px"}}>
-          <label>
-            <Typography>{"Threshold: " + threshold.toFixed(2)}</Typography>
-            <Slider value={threshold} step={0.01} min={0} max={1} onChange={e => setThreshold(+e.target.value)} />
-          </label>
+          <LabeledSlider label="Threshold" value={threshold} valueToText={v => v.toFixed(2)} step={0.01} min={0} max={1} onChange={e => setThreshold(+e.target.value)} />
         </Box>
 
-        <Box sx={{display: "flex", gap: 1, flexWrap: "wrap"}}>
+        <Box sx={{display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center"}}>
           {PRESETS.map((p) => (
             <Chip variant="outlined" key={p.label} label={`${p.label} (${p.value.toFixed(2)})`} onClick={() => animateTo(p.value)} />
           ))}

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+// useElementSize algorithm from the Week 8 React demo
+// TODO: credit
+
 /**
  * useElementSize – measures an element and re-renders when its size changes.
  * Charts use it to fit their container (phone, laptop, projector…).

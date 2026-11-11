@@ -10,9 +10,9 @@
  */
 import { useState } from 'react';
 import * as d3 from 'd3';
-import useElementSize from './useElementSize.js';
-import ChartTooltip, { TooltipRow } from './ChartTooltip.jsx';
-import { pct0 } from './chart.js';
+import useElementSize from '../../hooks/useElementSize.js';
+import ChartTooltip, { TooltipRow } from '../ChartTooltip.jsx';
+import { pct0 } from '../../helpers/chart.js';
 
 const M = { top: 12, right: 14, bottom: 42, left: 54 };
 

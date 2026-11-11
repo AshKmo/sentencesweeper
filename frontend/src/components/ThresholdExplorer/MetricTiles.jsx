@@ -14,7 +14,7 @@ import {
   Grid
 } from "@mui/material";
 import { SouthEast as ArrowDownRight, NorthEast as ArrowUpRight } from '@mui/icons-material';
-import { pct } from './chart.js';
+import { pct } from '../../helpers/chart.js';
 
 const TILES = [
   { key: 'accuracy', label: 'Accuracy', hint: 'All correct ÷ all URLs', higherIsBetter: true },
@@ -35,10 +35,10 @@ export default function MetricTiles({ metrics, baseline }) {
         const good = delta > 0 === tile.higherIsBetter;
         const Arrow = delta > 0 ? ArrowUpRight : ArrowDownRight;
         return (
-          <Grid size={1} key={tile.key} className="d3ml-tile" title={tile.hint} sx={{minWidth: "160px"}}>
+          <Grid size={1} key={tile.key} className="d3ml-tile" title={tile.hint} sx={{minWidth: "140px"}}>
             <Paper elevation={6} sx={{padding: 1}}>
               <Stack spacing={0.5}>
-                <Typography className="d3ml-tile-label">{tile.label}</Typography>
+                <Typography variant="body2" className="d3ml-tile-label">{tile.label}</Typography>
                 <Typography variant="h5"><strong className="d3ml-tile-value">{pct(value)}</strong></Typography>
                 {/* A thin meter under the number: the value as a proportion of 100% */}
                 <LinearProgress className="d3ml-meter" aria-hidden="true" variant="determinate" value={value * 100} />

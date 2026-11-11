@@ -28,6 +28,10 @@
   padding: 20px;
 }
 
+.viz {
+  position: relative;
+}
+
 .viz-tooltip {
   position: absolute;
   min-width: 120px;

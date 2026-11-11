@@ -8,7 +8,7 @@ import { delay } from "../helpers/delay";
 import { UNSAFE_createClientRoutesWithHMRRevalidationOptOut } from "react-router-dom";
 
 // since the FastAPI backend responds very quickly in some cases, we won't be able to test the "Loading" UI states unless we introduce an additional delay
-const API_DEMO_DELAY = process.env.API_DEMO_DELAY ?? 0;
+const API_DEMO_DELAY = 1000;
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
 
@@ -150,11 +150,16 @@ export function APIProvider({children}) {
     }
 
     async function predict(text) {
-        return await apiRequest("/predict", {
-            method: "POST",
-            body: {
-                text
-            },
+        // return await apiRequest("/predict", {
+        //     method: "POST",
+        //     body: {
+        //         text
+        //     },
+        //     authenticate: !!session
+        // });
+
+        return await apiRequest(`/predict/${encodeURIComponent(text)}`, {
+            method: "GET",
             authenticate: !!session
         });
     }

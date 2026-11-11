@@ -52,6 +52,13 @@ class MLPModel:
         explainer_results = self.explainer(frame)[..., 1][0]
 
         results["explainer_base"] = explainer_results.base_values
-        results["explainer_values"] = explainer_results.values.tolist()
+
+        explainer_data = frame.copy()
+
+        explainer_data.loc[len(frame)] = explainer_results.values.tolist()
+
+        results["explainer_values"] = explainer_data.to_dict(orient="list")
+
+        print(results)
 
         return results

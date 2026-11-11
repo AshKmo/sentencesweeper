@@ -9,9 +9,9 @@
  */
 import { useId, useMemo, useState } from 'react';
 import * as d3 from 'd3';
-import useElementSize from './useElementSize.js';
-import ChartTooltip, { TooltipRow } from './ChartTooltip.jsx';
-import { columnPath, num, pct } from './chart.js';
+import useElementSize from '../../hooks/useElementSize.js';
+import ChartTooltip, { TooltipRow } from '../ChartTooltip.jsx';
+import { columnPath, num, pct } from '../../helpers/chart.js';
 import useThresholdDrag from './useThresholdDrag.js';
 import { CLASSES } from './phishingData.js';
 import { useTheme } from "@mui/material/styles";

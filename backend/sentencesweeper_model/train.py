@@ -37,6 +37,7 @@ y = feature_added["label"]
 X_train, X_test, y_train, y_test = sklearn.model_selection.train_test_split(feature_added, y, test_size=TEST_SIZE, stratify=y, random_state=RANDOM_STATE)
 
 # _replace_atomically algorithm from the Week 8 React showcase
+# TODO: credit
 # ensures that the model data is replaced atomically; a crash while writing the file will not create a partial or corrupt model or metrics file
 def _replace_atomically(path: Path, write) -> None:
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")  # one temp name per process
@@ -44,6 +45,7 @@ def _replace_atomically(path: Path, write) -> None:
     os.replace(tmp, path)  # atomic on macOS, Linux and Windows
 
 # pipeline_config algorithm from the Week 8 React showcase
+# TODO: credit
 # this retrieves the hyperparameters and configuration of the pipeline so that it can be added to the model metadata
 def pipeline_config(pipeline: Pipeline) -> str:
     params = pipeline.get_params(deep=True)

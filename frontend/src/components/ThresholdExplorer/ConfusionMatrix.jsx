@@ -9,8 +9,8 @@
 import { useState } from 'react';
 import * as d3 from 'd3';
 import useChartTheme from './useChartTheme.js';
-import useElementSize from './useElementSize.js';
-import { inkOn, num, pct } from './chart.js';
+import useElementSize from '../../hooks/useElementSize.js';
+import { inkOn, num, pct } from '../../helpers/chart.js';
 
 const CELLS = [
   { key: 'tn', row: 0, col: 0, name: 'True negatives', note: 'Legitimate URLs correctly let through.' },

@@ -86,7 +86,7 @@ export default function ChartTooltip({ x, y, width, title, placement = 'side', c
 export function TooltipRow({ color, keyType = 'swatch', label, detail, value }) {
   return (
     <Box className="viz-tooltip-row">
-      <Typography variant="caption">{color && keyType === 'line' ? <HorizontalRuleIcon color={color} fontSize="inherit" /> : <SquareIcon color={color} fontSize="inherit" />} {label} {detail}<span style={{marginLeft: "auto"}}>{value}</span></Typography>
+      <Typography variant="caption"><span style={{visibility: color ? "" : "hidden"}}>{keyType === 'line' ? <HorizontalRuleIcon color={color} fontSize="inherit" /> : <SquareIcon color={color} fontSize="inherit" />}</span> {label} {detail}<span style={{marginLeft: "auto"}}>: <strong>{value}</strong></span></Typography>
       {/* {color && <span className={keyType === 'line' ? 'viz-key-line' : 'viz-swatch'} style={{ background: color }} />}
       <span className="d3ml-tip-label">{label}{detail && <span className="subtle"> {detail}</span>}</span>
       <strong className="d3ml-tip-value">{value}</strong> */}
