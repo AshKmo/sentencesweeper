@@ -122,10 +122,11 @@ export default function ShapWaterfall({ texts }) {
   const height = M.top + rows.length * ROW + M.bottom;
   // Domain: 0 → just past the largest running total,
   // so a 3% prediction is not squeezed into the left sixth of the chart. The axis transitions.
+  const xMin = d3.min(rows, (d) => Math.min(d.start, d.end)) * 1.1
   const xMax = Math.min(1, d3.max(rows, (d) => Math.max(d.start, d.end)) * 1.1);
   const x = useMemo(
-    () => d3.scaleLinear([0, xMax], [M.left, width - M.right]),
-    [xMax, M.left, M.right, width, topFeatures],
+    () => d3.scaleLinear([xMin, xMax], [M.left, width - M.right]),
+    [xMin, xMax, M.left, M.right, width, topFeatures],
   );
   const y = useMemo(
     () =>

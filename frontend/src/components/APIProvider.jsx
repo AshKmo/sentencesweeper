@@ -60,16 +60,21 @@ export function APIProvider({children}) {
 
         let response;
 
+        const isForm = body instanceof FormData;
+
         try {
             response = (await Promise.all([
-                    fetch(url, {
+                fetch(url, {
                     method,
                     signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeout)]),
                     headers: {
+                        ...(!isForm ? {
+                            "Content-Type": "application/json"
+                        } : {}),
                         ...(authenticate ? { "Authorization": `Bearer ${session.token}` } : {}),
                         ...headers
                     },
-                    body: !body || body instanceof FormData ? body : JSON.stringify(body)
+                    body: !body || isForm ? body : JSON.stringify(body)
                 }),
 
                 // since the FastAPI backend responds very quickly in some cases, we won't be able to test the "Loading" UI states unless we introduce an additional delay
@@ -150,18 +155,18 @@ export function APIProvider({children}) {
     }
 
     async function predict(text) {
-        // return await apiRequest("/predict", {
-        //     method: "POST",
-        //     body: {
-        //         text
-        //     },
-        //     authenticate: !!session
-        // });
-
-        return await apiRequest(`/predict/${encodeURIComponent(text)}`, {
-            method: "GET",
+        return await apiRequest("/predict", {
+            method: "POST",
+            body: {
+                text
+            },
             authenticate: !!session
         });
+
+        // return await apiRequest(`/predict/${encodeURIComponent(text)}`, {
+        //     method: "GET",
+        //     authenticate: !!session
+        // });
     }
 
     async function signUp(username, email, password) {
@@ -191,7 +196,11 @@ export function APIProvider({children}) {
             authenticate: true
         });
 
-        return response;
+        return response.sweeps.map(sweep => ({
+            date: new Date(sweep.date),
+            text: sweep.text,
+            ai_confidence: sweep.ai_confidence
+        }));
     }
 
     async function getModelMetrics() {
@@ -209,6 +218,7 @@ export function APIProvider({children}) {
         logout,
         signUp,
         predict,
+        getSweeps,
         session
     };
 

@@ -29,7 +29,7 @@ function Page({ title, children }) {
     <ErrorBoundary fallback={<ErrorFallbackPage />}>
       <PageTitleContext value={combinedTitle}>
         <Box sx={{display: "flex", justifyContent: "center"}}>
-          <Box sx={{maxWidth: "1000px", minWidth: 0}}>
+          <Box sx={{maxWidth: "1000px", minWidth: 0, flexGrow: 1}}>
             {children}
           </Box>
         </Box>
