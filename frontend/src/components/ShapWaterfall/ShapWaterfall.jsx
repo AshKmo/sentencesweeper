@@ -24,18 +24,18 @@ import {
 
 import { useTheme } from "@mui/material/styles";
 
-import { Chip, Grid, Paper, TextField, Typography, Stack } from "@mui/material";
+import { Chip, Grid, Paper, TextField, Typography, Stack, Box } from "@mui/material";
 import { Square as SquareIcon } from "@mui/icons-material";
+import LabeledSlider from "../LabeledSlider.jsx";
 
 export default function ShapWaterfall({ texts }) {
   const theme = useTheme();
 
-  const BASE_RATE = 0.16;
+  const [topFeatures, setTopFeatures] = useState(6);
 
   const ROW = 30;
   const signed = d3.format("+.2f");
-  // Every label of every example – the label column is sized for the longest one, so it doesn't jump.
-  const ALL_LABELS = texts.flatMap((e) => waterfallRows(e).map((d) => d.label));
+
   // "domain_age_days = 4380" → keep " = 4380" if the name has to be shortened
   const valuePart = (label) =>
     label.includes(" = ") ? label.slice(label.indexOf(" = ")) : "";
@@ -43,11 +43,18 @@ export default function ShapWaterfall({ texts }) {
   const barColor = (d) =>
     d.kind === "total" ? "gray" : d.contribution >= 0 ? "secondary" : "primary";
 
-  /**
+  const [ref, { width }] = useElementSize();
+  const gRef = useRef(null);
+  const [exampleId, setExampleId] = useState(texts[0].id);
+  const [hoverId, setHoverId] = useState(null); // id of the hovered / focused / tapped row
+  const example = texts.find((e) => e.id === exampleId);
+  const BASE_RATE = example.base_rate;
+
+/**
    * Turn one example into waterfall rows: base → top features → "other" → prediction.
    * Each row knows where its bar starts and ends (the running total).
    */
-  function waterfallRows(example, top = 6) {
+  function waterfallRows(example, top = topFeatures) {
     const all = Object.entries(example.features)
       .map(([feature, [value, contribution]]) => ({
         id: feature,
@@ -96,18 +103,16 @@ export default function ShapWaterfall({ texts }) {
     ];
   }
 
-  const [ref, { width }] = useElementSize();
-  const gRef = useRef(null);
-  const [exampleId, setExampleId] = useState(texts[0].id);
-  const [hoverId, setHoverId] = useState(null); // id of the hovered / focused / tapped row
-  const example = texts.find((e) => e.id === exampleId);
-  const rows = useMemo(() => waterfallRows(example), [example]);
+  const rows = useMemo(() => waterfallRows(example), [example, topFeatures]);
   const prediction = rows.at(-1).end;
   const hover = rows.find((d) => d.id === hoverId); // undefined once that feature leaves the top 6
 
+  // Every label of every example – the label column is sized for the longest one, so it doesn't jump.
+  const ALL_LABELS = texts.flatMap((e) => waterfallRows(e).map((d) => d.label));
+
   // The label column is MEASURED (the longest label in the real font) instead of guessed – but it
   // never takes more than half the chart. On a narrow phone, longer names get an "…" (see below).
-  const labelWidth = useMemo(() => d3.max(ALL_LABELS, (s) => textWidth(s)), []);
+  const labelWidth = useMemo(() => d3.max(ALL_LABELS, (s) => textWidth(s)), [topFeatures]);
   const M = {
     top: 26,
     right: width < 480 ? 42 : 52,
@@ -120,7 +125,7 @@ export default function ShapWaterfall({ texts }) {
   const xMax = Math.min(1, d3.max(rows, (d) => Math.max(d.start, d.end)) * 1.1);
   const x = useMemo(
     () => d3.scaleLinear([0, xMax], [M.left, width - M.right]),
-    [xMax, M.left, M.right, width],
+    [xMax, M.left, M.right, width, topFeatures],
   );
   const y = useMemo(
     () =>
@@ -130,7 +135,7 @@ export default function ShapWaterfall({ texts }) {
           [M.top, M.top + rows.length * ROW],
         )
         .padding(0.25),
-    [rows, M.top],
+    [rows, M.top, topFeatures],
   );
 
   useEffect(() => {
@@ -297,14 +302,14 @@ export default function ShapWaterfall({ texts }) {
       );
 
     return () => g.selectAll("*").interrupt();
-  }, [rows, x, y, width, height, M.left, M.top, M.bottom]);
+  }, [rows, x, y, width, height, M.left, M.top, M.bottom, topFeatures]);
 
   // Highlight the active row with a class – CSS does the styling. (width: the <svg> re-mounts after the Code tab.)
   useEffect(() => {
     d3.select(gRef.current)
       .selectAll("g.d3ml-wf-row")
       .classed("is-active", (d) => d.id === hoverId);
-  }, [hoverId, rows, width]);
+  }, [hoverId, rows, width, topFeatures]);
 
   const tipAbove = hover && y(hover.id) > height / 2; // tooltip under the row (over it for the lower rows)
 
@@ -347,10 +352,15 @@ export default function ShapWaterfall({ texts }) {
       <div className="d3ml-prediction">
         <TextField
           disabled
-          inputProps={{ readOnly: true }}
           value={example.text}
+          sx={{width: 1}}
         />
       </div>
+
+      <Box sx={{maxWidth: "200px"}}>
+        <LabeledSlider label="Features shown" min={3} max={11} step={1} value={topFeatures} onChange={e => setTopFeatures(+e.target.value)} />
+      </Box>
+
       <Typography>
         Total confidence of AI generation: {pct(prediction)}
       </Typography>
@@ -442,38 +452,6 @@ export default function ShapWaterfall({ texts }) {
           </ChartTooltip>
         )}
       </div>
-
-      <details className="d3ml-details">
-        <summary>Show data table</summary>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Step</th>
-                <th scope="col" className="num">
-                  Contribution
-                </th>
-                <th scope="col" className="num">
-                  Running total
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.id}>
-                  <th scope="row" className="mono small">
-                    {d.label}
-                  </th>
-                  <td className="num">
-                    {d.kind === "total" ? "–" : signed(d.contribution)}
-                  </td>
-                  <td className="num">{pct(d.end)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
     </Stack>
   );
 }

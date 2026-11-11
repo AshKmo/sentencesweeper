@@ -36,7 +36,8 @@ export default function HomePage() {
   const [texts, setTexts] = useState([
       {
         id: 0,
-        text: "This is a cool sentence I wrote",
+        text: "(Example text). This is an example piece of text to show what the output might look like",
+        base_rate: 0.18,
         features: {
           domain_age_days: [3, 0.29],
           suspicious_words: [2, 0.21],
@@ -52,22 +53,32 @@ export default function HomePage() {
       },
       {
         id: 1,
-        text: "This is a cool sentence I wrote",
+        text: "(Example text). This is another example piece of text to show what the output might look like",
+        base_rate: 0.05,
         features: {
-          domain_age_days: [3, -0.1],
+          asdf: [3, 0.29],
           suspicious_words: [2, 0.21],
           has_https: [0, 0.12],
           url_length: [54, 0.05],
           num_subdomains: [1, 0.04],
-          num_hyphens: [1, 0.04],
-          special_chars: [2, 0.03],
-          has_ip_address: [0, -0.02],
-          num_dots: [3, 0.01],
-          path_depth: [2, 0.01],
         },
       },
     ]
   );
+
+  function addText(text, prediction) {
+    // TODO: remove this when the endpoint gets updated
+    return;
+    
+    setTexts(texts => texts + [
+      {
+        id: texts.length,
+        text: text,
+        base_rate: prediction.explainer_base,
+        features: prediction.explainer_values
+      }
+    ]);
+  }
 
   const [serverResults, setServerResults] = useState(null);
 
@@ -107,8 +118,12 @@ export default function HomePage() {
                   },
                 }}
                 submitHandler={async values => {
+                  setServerResults(null);
+
                   try {
-                    setServerResults(await api.predict(values.text));
+                    const serverResults = await api.predict(values.text)
+                    setServerResults(serverResults);
+                    addText(values.text, serverResults);
                   } catch (error) {
                     if (error.formErrors) return error.formErrors;
                     throw error;
@@ -150,9 +165,10 @@ export default function HomePage() {
             >
               <Stack sx={{ textAlign: "center" }}>
                 <Stack spacing={0}>
+                <Typography sx={{contain: "inline-size"}}>Confidence in AI-generation:</Typography>
                 <Typography color={resultColor} variant="h2">{`${serverResults ? probability : "--"}%`}</Typography>
                 <Typography>Prediction:</Typography>
-                <Typography color={resultColor}><strong>{`${prediction ?? "--" ? "AI-generated" : "Human-authored"}`}</strong></Typography>
+                <Typography color={resultColor}><strong>{`${prediction === null ? "--" : prediction ? "AI-generated" : "Human-authored"}`}</strong></Typography>
                 </Stack>
 
                 <LabeledSlider label="Threshold" value={threshold} onChange={e => setThreshold(+e.target.value)} valueToText={v => (v * 100).toFixed(0) + "%"} step={0.01} min={0} max={1} sx={{minWidth: "150px", textAlign: "left"}} />
