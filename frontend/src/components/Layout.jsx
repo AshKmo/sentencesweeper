@@ -23,6 +23,7 @@ import {
   Info as InfoIcon,
   Login as LoginIcon,
   Logout as LogoutIcon,
+  ManageSearch as ManageSearchIcon,
 } from "@mui/icons-material";
 import { Outlet, NavLink } from "react-router-dom";
 import Logo from "../components/Logo";
@@ -168,7 +169,11 @@ export function Sidebar({
         [HomeIcon, "Home", "/"],
         [InfoIcon, "About", "/about"],
 
-        ...(api.session ? [] : [[LoginIcon, "Login", "/login"]]),
+        ...(api.session ? [
+          [ManageSearchIcon, "My Sweeps", "/sweeps"]
+        ] : [
+          [LoginIcon, "Login", "/login"],
+        ]),
       ].map((loc, i) => {
         const CurrentItemIcon = loc[0];
 

@@ -5,8 +5,11 @@ import {
   Typography,
   Box,
   Card,
-  CardContent
+  CardContent,
+  Stack,
 } from "@mui/material";
+import { useState } from "react";
+import Logo from "../../components/Logo";
 
 import AccountForm from "../../components/AccountForm";
 import { useAPIContext } from "../../hooks/apiContext";
@@ -18,16 +21,24 @@ export default function LoginPage() {
   
   const params = new URLSearchParams(location.search);
 
-  const signUp = params.has("signup")
+  const [signUp, setSignUp] = useState(false);
 
   const navigate = useNavigate();
 
   return (
     <>
+      <Stack sx={{ alignItems: "center" }}>
+      <Logo />
+
+      <Card>
+        <CardContent>
+          <Stack>
       <AccountForm
       signupHandler={async (username, email, password) => {
         try {
           await api.signUp(username, email, password);
+
+          setSignUp(false);
         } catch (error) {
           if (error.formErrors) return error.formErrors;
           throw error;
@@ -43,7 +54,18 @@ export default function LoginPage() {
           throw error;
         }
       }}
-      signUp={signUp} />
+      signUp={signUp}
+      />
+      <Typography>
+              {signUp ? "Already have an account" : "Don't have an account"}?{" "}
+              <Link component="button" onClick={() => setSignUp(!signUp)}>
+                Sign {signUp ? "In" : "Up"}
+              </Link>
+            </Typography>
+      </Stack>
+      </CardContent>
+      </Card>
+      </Stack>
     </>
   );
 }

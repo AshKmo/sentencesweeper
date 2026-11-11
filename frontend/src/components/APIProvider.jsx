@@ -174,6 +174,33 @@ export function APIProvider({children}) {
             },
             authenticate: false
         });
+
+        showSnackbar({
+            content:
+            <Alert
+            severity="success"
+            >
+                Account created successfully.
+            </Alert>
+        });
+    }
+
+    async function getSweeps() {
+        const response = await apiRequest(`/sweeps/${session.username}`, {
+            method: "GET",
+            authenticate: true
+        });
+
+        return response;
+    }
+
+    async function getModelMetrics() {
+        const response = await apiRequest(`/modelmetrics`, {
+            method: "GET",
+            authenticate: false
+        });
+
+        return response;
     }
 
     const contextValues = {
