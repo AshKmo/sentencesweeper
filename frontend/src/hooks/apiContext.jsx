@@ -15,18 +15,22 @@ export class APIError extends Error {
 
     get formErrors() {
         if (this.status === 422 && Array.isArray(this.detail)) {
-            const errors = {};
+            if (this.detail.length === 1 && this.detail[0].loc.at(-1) === "body") {
+                return {generalError: `An unexpected error occurred. Please report this to the SentenceSweeper developers: ${this.detail[0].msg}`};
+            } else {
+                const errors = {};
 
-            for (const error of this.detail) {
-                const field = error.loc?.at(-1);
+                for (const error of this.detail) {
+                    const field = error.loc?.at(-1);
 
-                if (field) {
-                    errors[field] = error.msg;
+                    if (field) {
+                        errors[field] = error.msg;
+                    }
                 }
-            }
 
-            return {
-                fieldErrors: errors
+                return {
+                    fieldErrors: errors
+                }
             }
         }
 

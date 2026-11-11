@@ -67,17 +67,14 @@ export default function HomePage() {
   );
 
   function addText(text, prediction) {
-    // TODO: remove this when the endpoint gets updated
-    return;
-    
-    setTexts(texts => texts + [
+    setTexts(texts => texts.concat([
       {
         id: texts.length,
         text: text,
         base_rate: prediction.explainer_base,
         features: prediction.explainer_values
       }
-    ]);
+    ]));
   }
 
   const [serverResults, setServerResults] = useState(null);
