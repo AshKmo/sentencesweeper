@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Dict, List, Optional
 
 import jwt
 from fastapi import FastAPI, Cookie, Depends, HTTPException, status
@@ -8,13 +8,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sentencesweeper_model.model import MLPModel
+import sqlite3
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
+
+con = sqlite3.connect("SentSweep.db")
+cur = con.cursor()
 
 fake_users_db = {
     "johncitizen": {
@@ -56,6 +60,7 @@ def get_password_hash(password):
     return password_hash.hash(password)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
 
 # Add CORS middleware
 app.add_middleware(
@@ -70,6 +75,20 @@ class User(BaseModel):
     username: str
     email: str | None = None
     disabled: bool | None = None
+
+class PredictRequest(BaseModel):
+  text: str = Field(
+      ...,
+      min_length=100,
+      max_length=10000,
+      description="Text submitted to the AI checker (100–10,000 characters).",
+  )
+
+class PredictResponse(BaseModel):
+  model_version: str
+  prob_ai: float
+  explainer_base: float
+  explainer_values: Dict[str, List[float]]
 
 class Sweep(BaseModel):
     text: str
@@ -110,15 +129,6 @@ model = MLPModel()
 async def root():
     return {"message": "Welcome to the SentenceSweeper API"}
 
-@app.get("/predict/{text_segment}")
-async def predict(text_segment: str):
-    classification = model.predict(text_segment)["ai"]
-    return {"prob_ai": classification}
-
-# @app.get("/mydetails/")
-# async def get_details(cookies : Annotated[Cookies, Cookie()]):
-    # return cookies
-
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
@@ -128,7 +138,6 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
-
 
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
     credentials_exception = HTTPException(
@@ -149,12 +158,41 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
         raise credentials_exception
     return user
 
-async def get_current_active_user(
-    current_user: Annotated[User, Depends(get_current_user)],
-):
+async def get_current_active_user(current_user: Annotated[User, Depends(get_current_user)]):
     if current_user.disabled:
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
+
+async def get_optional_current_user(token: Annotated[Optional[str], Depends(optional_oauth2_scheme)]) -> Optional[User]:
+  if not token:
+    return None
+  try:
+    return await get_current_user(token)
+  except HTTPException:
+    return None
+
+# @app.get("/predict/{text_segment}")
+# async def predict(text_segment: str):
+    # classification = model.predict(text_segment)["ai"]
+    # return {"prob_ai": classification}
+
+@app.post("/predict", response_model=PredictResponse)
+def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)]):
+  if current_user:
+    pass
+
+  prediction = model.predict(payload.text)
+
+  return PredictResponse(
+      model_version=model.version,
+      prob_ai=prediction["ai"],
+      explainer_base=prediction["explainer_base"],
+      explainer_values=prediction["explainer_values"],
+  )
+
+# @app.get("/mydetails/")
+# async def get_details(cookies : Annotated[Cookies, Cookie()]):
+    # return cookies
 
 @app.post("/token")
 async def login_for_access_token(
