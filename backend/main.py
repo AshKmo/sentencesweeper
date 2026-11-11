@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Dict, List, Optional
 
 import jwt
-from fastapi import FastAPI, Cookie, Depends, HTTPException, status
+from fastapi import FastAPI, Cookie, Depends, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
@@ -20,24 +20,24 @@ DISABLE_ACCESS_CONTROL = False
 con = sqlite3.connect("SentSweep.db")
 cur = con.cursor()
 
-fake_users_db = {
-    "johncitizen": {
-        "username": "johncitizen",
-        "email": "johncitizen@example.com",
-        "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc",
-        "disabled": False,
-    }
-}
+# fake_users_db = {
+    # "johncitizen": {
+        # "username": "johncitizen",
+        # "email": "johncitizen@example.com",
+        # "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc",
+        # "disabled": False,
+    # }
+# }
 
-fake_sweeps_db = {
-    "johncitizen": [
-        {
-            "date": "2026-01-01T12:34:56Z",
-            "text": "This is a sentence submitted to the AI checker.",
-            "ai_confidence": 0.9
-        }
-    ]
-}
+# fake_sweeps_db = {
+    # "johncitizen": [
+        # {
+            # "date": "2026-01-01T12:34:56Z",
+            # "text": "This is a sentence submitted to the AI checker.",
+            # "ai_confidence": 0.9
+        # }
+    # ]
+# }
 
 class Token(BaseModel):
     access_token: str
@@ -211,9 +211,9 @@ async def login_for_access_token(
     )
     return Token(access_token=access_token, token_type="bearer")
 
-@app.get("/users/me/")
-async def read_users_me(current_user: Annotated[User, Depends(get_current_active_user)]) -> User:
-    return current_user
+# @app.get("/users/me/")
+# async def read_users_me(current_user: Annotated[User, Depends(get_current_active_user)]) -> User:
+    # return current_user
 
 # user_id is automatically set when the user logins
 @app.get("/sweeps/{user_id}", response_model=SweepsResponse)
