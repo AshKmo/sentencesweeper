@@ -1,3 +1,6 @@
+// metrics.js from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * metrics.js – the classification metrics from scikit-learn, in plain JS.
  *

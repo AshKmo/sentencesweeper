@@ -3,6 +3,7 @@ import {
   Link
 } from "@mui/material";
 
+// a more respectable fallback page for errors, instead of an ugly, unhelpful and potentially insecure stack trace
 export default function ErrorFallbackPage() {
   return (
     <>

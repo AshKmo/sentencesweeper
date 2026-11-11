@@ -1,3 +1,6 @@
+// MetricCurve.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * MetricCurve – one component for BOTH the ROC curve and the precision–recall
  * curve: the same chart with different keys (a nice example of props!).

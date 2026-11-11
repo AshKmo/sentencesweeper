@@ -1,3 +1,6 @@
+// This file is heavily based on ThresholdTable.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ThresholdTable – the numbers behind the linked charts, as a table (closed by
  * default): the confusion matrix and the metrics at every 0.1 step, plus the
@@ -5,17 +8,16 @@
  * prop during render – nothing extra is stored in state.
  */
 import * as d3 from 'd3';
-import { testSet } from './phishingData.js';
 import { confusionAt, metricsFrom } from './metrics.js';
 import { pct } from '../../helpers/chart.js';
 
-const rowAt = (threshold) => {
+export default function ThresholdTable({ testSet, threshold }) {
+  const rowAt = (threshold) => {
   const matrix = confusionAt(testSet, threshold);
-  return { threshold, ...matrix, ...metricsFrom(matrix) };
-};
-const STEPS = d3.range(1, 10).map((i) => rowAt(i / 10)); // 0.1 … 0.9, computed once
+    return { threshold, ...matrix, ...metricsFrom(matrix) };
+  };
+  const STEPS = d3.range(1, 10).map((i) => rowAt(i / 10)); // 0.1 … 0.9, computed once
 
-export default function ThresholdTable({ threshold }) {
   const isCurrent = (row) => Math.abs(row.threshold - threshold) < 0.005;
   // The current threshold gets a row of its own – unless it IS one of the 0.1 steps.
   const rows = STEPS.some(isCurrent) ? STEPS : [...STEPS, rowAt(threshold)].sort((a, b) => a.threshold - b.threshold);

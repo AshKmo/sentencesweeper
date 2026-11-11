@@ -1,3 +1,6 @@
+// A heavily-modified variant of ChartTooltip.js from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ChartTooltip – the floating card used by the charts on this page.
  *

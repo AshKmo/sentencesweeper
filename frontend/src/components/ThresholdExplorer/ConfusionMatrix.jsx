@@ -1,3 +1,6 @@
+// ConfusionMatrix.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ConfusionMatrix – the 2 × 2 table behind every metric, as a heatmap.
  *

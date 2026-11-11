@@ -21,8 +21,11 @@ FEATURE_FUNCTIONS = [
     add_dot_point_counts
 ]
 
+# additional columns for non-feature statistics that will be used to calculate multiple real features
+# this reduces computational overhead in training
 PRE_COMPUTED_COLS = ["word_tokenize", "sent_tokenize"]
 
+# function to add columns for the model's features to a DataFrame containing training data
 def add_features(data):
     total_rows = data.shape[0]
 

@@ -31,6 +31,7 @@ import { useAPIContext } from "../hooks/apiContext";
 
 import { useIsMobile } from "../hooks/hooks";
 
+// small helper component to display the avatar in the top right and a dropdown menu for logging out
 function AvatarMenu() {
   const api = useAPIContext();
 
@@ -40,6 +41,7 @@ function AvatarMenu() {
 
   const menuId = useId();
 
+  // the first character of the user's username, used in the avatar circle
   const userLetter = api.session.username[0].toUpperCase();
 
   function closeMenu() {
@@ -93,11 +95,14 @@ function TextAvatar({ ...props }) {
   return <Avatar {...props} />;
 }
 
+// the main layout for the entire site
+// contains the sidebar, the title bar, and the basic layout restrictions for each page
 export function Layout() {
   const api = useAPIContext();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // use media queries to adjust the layout based on the screen width
   const isMobile = useIsMobile();
 
   return (
@@ -127,7 +132,7 @@ export function Layout() {
         </Toolbar>
       </AppBar>
 
-      <Box className="sidebar-main-container">
+      <Box className="sidebar-main-container" sx={{paddingLeft: isMobile ? 0 : "200px"}}>
         {isMobile && sidebarOpen && (
           <Box
             className="sidebar-backdrop"
@@ -150,6 +155,7 @@ export function Layout() {
   );
 }
 
+// an openable sidebar component containing navigation buttons for each page
 export function Sidebar({
   open = false,
   isMobile = false,

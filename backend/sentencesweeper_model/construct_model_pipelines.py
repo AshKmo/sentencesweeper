@@ -25,6 +25,7 @@ def construct_model_pipelines():
     # establish a model pipeline for each model using a StandardScaler to ensure normalisation of input features
     pipes = []
 
+    # create a pipeline for standardising the model values
     for name, model in models:
         pipe = sklearn.pipeline.Pipeline([
             ("scaler", sklearn.preprocessing.StandardScaler()),

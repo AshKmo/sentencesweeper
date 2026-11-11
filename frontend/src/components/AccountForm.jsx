@@ -20,6 +20,7 @@ import { Login } from "@mui/icons-material";
 import { useState, useContext } from "react";
 import { APIContext, APIError } from "../hooks/apiContext";
 
+// define the labels and validation rules for each field
 const FIELDS = {
   username: {
     initialValue: "",
@@ -76,6 +77,7 @@ const FIELDS = {
   },
 };
 
+// show either the sign-up form or the submit form depending on what the user has selected
 export default function AccountForm({signupHandler, loginHandler, signUp}) {
   return (
     signUp ? (
@@ -86,6 +88,7 @@ export default function AccountForm({signupHandler, loginHandler, signUp}) {
   );
 }
 
+// the signup form, containing the full set of fields
 function SignUpForm({submitHandler}) {
   return (
     <RuleValidatorForm
@@ -133,6 +136,7 @@ function SignUpForm({submitHandler}) {
   );
 }
 
+// the logon form, containing only the username and password fields
 function LoginForm({submitHandler}) {
   return (
     <RuleValidatorForm
