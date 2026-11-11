@@ -1,68 +1,54 @@
 import os
+import sqlite3
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Dict, List, Optional
 
 import jwt
-from fastapi import FastAPI, Cookie, Depends, HTTPException, Response, status
+from fastapi import FastAPI, Depends, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 from sentencesweeper_model.model import MLPModel
-import sqlite3
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
 
-con = sqlite3.connect("SentSweep.db")
-cur = con.cursor()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "SentSweep.db")
 
-# fake_users_db = {
-    # "johncitizen": {
-        # "username": "johncitizen",
-        # "email": "johncitizen@example.com",
-        # "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc",
-        # "disabled": False,
-    # }
-# }
+def init_db():
+  with sqlite3.connect(DB_PATH) as conn:
+    conn.execute("""
+            CREATE TABLE IF NOT EXISTS ss_users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL,
+                password TEXT NOT NULL
+            )
+        """)
+    
+    conn.execute("""
+            CREATE TABLE IF NOT EXISTS ss_sweeps (
+                sweep_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL,
+                score REAL NOT NULL,
+                text TEXT NOT NULL
+            )
+        """)
+    conn.commit()
 
-# fake_sweeps_db = {
-    # "johncitizen": [
-        # {
-            # "date": "2026-01-01T12:34:56Z",
-            # "text": "This is a sentence submitted to the AI checker.",
-            # "ai_confidence": 0.9
-        # }
-    # ]
-# }
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+  init_db()
+  yield
 
-class Token(BaseModel):
-    access_token: str
-    token_type: str
+app = FastAPI(lifespan=lifespan)
 
-
-class TokenData(BaseModel):
-    username: str | None = None
-
-password_hash = PasswordHash.recommended()
-
-DUMMY_HASH = password_hash.hash("dummypassword")
-
-app = FastAPI()
-
-def verify_password(plain_password, hashed_password):
-    return password_hash.verify(plain_password, hashed_password)
-
-def get_password_hash(password):
-    return password_hash.hash(password)
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
-optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
-
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"], # URL of React application
@@ -71,10 +57,61 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+model = MLPModel()
+
+password_hash = PasswordHash.recommended()
+DUMMY_HASH = password_hash.hash("dummypassword")
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
+
+def get_db():
+  conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+  conn.row_factory = sqlite3.Row
+  try:
+    yield conn
+  finally:
+    conn.close()
+
+def verify_password(plain_password, hashed_password):
+    return password_hash.verify(plain_password, hashed_password)
+
+def get_password_hash(password):
+    return password_hash.hash(password)
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    username: str | None = None
+
 class User(BaseModel):
-    username: str
-    email: str | None = None
-    disabled: bool | None = None
+  user_id: int
+  username: str
+  email: str
+
+class UserInDB(User):
+  password: str
+
+class CreateUserRequest(BaseModel):
+  username: str = Field(
+      ...,
+      min_length=3,
+      max_length=32,
+      pattern=r"^[a-zA-Z0-9_]+$",
+  )
+  email: str = Field(
+      ...,
+      min_length=1,
+      max_length=254,
+      pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$",
+  )
+  password: str = Field(
+      ...,
+      min_length=6,
+      max_length=50,
+  )
 
 class PredictRequest(BaseModel):
   text: str = Field(
@@ -90,10 +127,8 @@ class PredictResponse(BaseModel):
   explainer_base: float
   explainer_values: Dict[str, List[float]]
 
-class Sweep(BaseModel):
-    text: str
-
 class SweepItem(BaseModel):
+    sweep_id: int
     date: datetime
     text: str
     ai_confidence: float
@@ -101,33 +136,24 @@ class SweepItem(BaseModel):
 class SweepsResponse(BaseModel):
     sweeps: list[SweepItem]
 
-class UserInDB(User):
-    hashed_password: str
+def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
+  row = db.execute(
+      "SELECT user_id, username, email, password FROM ss_users WHERE username"
+      " = ?",
+      (username,),
+  ).fetchone()
+  if row:
+    return UserInDB(**dict(row))
+  return None
 
-class LoginRequest(BaseModel):
-    username: str
-    password: str
-
-def get_user(db, username: str):
-    if username in db:
-        user_dict = db[username]
-        return UserInDB(**user_dict)
-
-def authenticate_user(fake_db, username: str, password: str):
-    user = get_user(fake_db, username)
+def authenticate_user(db: sqlite3.Connection, username: str, password: str):
+    user = get_user(db, username)
     if not user:
         verify_password(password, DUMMY_HASH)
         return False
-    if not verify_password(password, user.hashed_password):
+    if not verify_password(password, user.password):
         return False
     return user
-
-# Initialize the model
-model = MLPModel()
-
-@app.get("/")
-async def root():
-    return {"message": "Welcome to the SentenceSweeper API"}
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
@@ -139,7 +165,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -153,52 +179,51 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
         token_data = TokenData(username=username)
     except InvalidTokenError:
         raise credentials_exception
-    user = get_user(fake_users_db, username=token_data.username)
+    user = get_user(db, username=token_data.username)
     if user is None:
         raise credentials_exception
     return user
 
-async def get_current_active_user(current_user: Annotated[User, Depends(get_current_user)]):
-    if current_user.disabled:
-        raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user
-
-async def get_optional_current_user(token: Annotated[Optional[str], Depends(optional_oauth2_scheme)]) -> Optional[User]:
+async def get_optional_current_user(token: Annotated[Optional[str], Depends(optional_oauth2_scheme)], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Optional[User]:
   if not token:
     return None
   try:
-    return await get_current_user(token)
+    return await get_current_user(token=token, db=db)
   except HTTPException:
     return None
 
-# @app.get("/predict/{text_segment}")
-# async def predict(text_segment: str):
-    # classification = model.predict(text_segment)["ai"]
-    # return {"prob_ai": classification}
+@app.get("/")
+async def root():
+    return {"message": "Welcome to the SentenceSweeper API"}
 
-@app.post("/predict", response_model=PredictResponse)
-def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)]):
-  if current_user:
-    pass
+@app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT)
+def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
+  existing = db.execute(
+      "SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)
+  ).fetchone()
 
-  prediction = model.predict(payload.text)
-
-  return PredictResponse(
-      model_version=model.version,
-      prob_ai=prediction["ai"],
-      explainer_base=prediction["explainer_base"],
-      explainer_values=prediction["explainer_values"],
-  )
-
-# @app.get("/mydetails/")
-# async def get_details(cookies : Annotated[Cookies, Cookie()]):
-    # return cookies
+  if existing:
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Username is already taken",
+    )
+  hashed_password = get_password_hash(payload.password)
+  try:
+    db.execute(
+        "INSERT INTO ss_users (username, email, password) VALUES (?, ?, ?)",
+        (payload.username, payload.email, hashed_password),
+    )
+    db.commit()
+  except sqlite3.IntegrityError:
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Username is already taken",
+    )
+  return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @app.post("/token")
-async def login_for_access_token(
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-) -> Token:
-    user = authenticate_user(fake_users_db, form_data.username, form_data.password)
+async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
+    user = authenticate_user(db, form_data.username, form_data.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -211,29 +236,51 @@ async def login_for_access_token(
     )
     return Token(access_token=access_token, token_type="bearer")
 
-# @app.get("/users/me/")
-# async def read_users_me(current_user: Annotated[User, Depends(get_current_active_user)]) -> User:
-    # return current_user
+@app.post("/predict", response_model=PredictResponse)
+def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
+    prediction = model.predict(payload.text)
 
-# user_id is automatically set when the user logins
+    if current_user:
+        db.execute(
+            "INSERT INTO ss_sweeps (date, score, text) VALUES (?, ?, ?)",
+            (
+                datetime.now(timezone.utc).isoformat(),
+                prediction["ai"],
+                payload.text,
+            ),
+        )
+        db.commit()
+
+    return PredictResponse(
+        model_version=model.version,
+        prob_ai=prediction["ai"],
+        explainer_base=prediction["explainer_base"],
+        explainer_values=prediction["explainer_values"],
+    )
+
 @app.get("/sweeps/{user_id}", response_model=SweepsResponse)
 async def get_user_sweeps(
     user_id: str,
-    current_user: Annotated[User, Depends(get_current_active_user)]
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[sqlite3.Connection, Depends(get_db)],
 ):
-    if user_id not in fake_users_db:
+    target_user = get_user(db, user_id)
+    if not target_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            detail="User not found",
         )
-    if not DISABLE_ACCESS_CONTROL:
-        if current_user.username != user_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You do not have permission to view these sweeps."
-            )    
-    sweeps_list = fake_sweeps_db.get(user_id, [])
-    return {"sweeps": sweeps_list}
+    if not DISABLE_ACCESS_CONTROL and current_user.username != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view these sweeps.",
+        )
+
+    rows = db.execute(
+        "SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC"
+    ).fetchall()
+
+    return {"sweeps": [dict(row) for row in rows]}
 
 if __name__ == "__main__":
     import uvicorn
