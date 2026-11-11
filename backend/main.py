@@ -14,14 +14,17 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 from sentencesweeper_model.model import MLPModel
 
+# --- Configuration & Security Constants ---
 SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
 
+# Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
 REPO_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = str(REPO_DIR / "SentSweep.db")
 
+# SentSweep.db tables (ss_users and ss_sweeps) are initialised
 def init_db():
   with sqlite3.connect(DB_PATH) as conn:
     conn.execute("""
@@ -43,6 +46,7 @@ def init_db():
         """)
     conn.commit()
 
+# --- App and FastAPI Setup ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
   init_db()
@@ -58,14 +62,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- Initialise Model ---
+
 model = MLPModel()
 
+# --- Password and Database ---
+
+# Password hashing setup; DUMMY_HASH prevents timing attacks on unknown usernames
 password_hash = PasswordHash.recommended()
 DUMMY_HASH = password_hash.hash("dummypassword")
 
+# OAuth2 schemes for required and optional bearer token authentication
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
 
+# Database is configured
 def get_db():
   conn = sqlite3.connect(DB_PATH, check_same_thread=False)
   conn.row_factory = sqlite3.Row
@@ -74,12 +85,17 @@ def get_db():
   finally:
     conn.close()
 
+# Password is verified
 def verify_password(plain_password, hashed_password):
     return password_hash.verify(plain_password, hashed_password)
 
+# Password becomes hashed
 def get_password_hash(password):
     return password_hash.hash(password)
 
+# --- Pydantic Models ---
+
+# Token Class and Data
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -87,6 +103,7 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     username: str | None = None
 
+# User Classes with User Request
 class User(BaseModel):
   user_id: int
   username: str
@@ -114,6 +131,7 @@ class CreateUserRequest(BaseModel):
       max_length=50,
   )
 
+# Predict Request and Response
 class PredictRequest(BaseModel):
   text: str = Field(
       ...,
@@ -128,6 +146,7 @@ class PredictResponse(BaseModel):
   explainer_base: float
   explainer_values: Dict[str, List[float]]
 
+# Sweep Item and Response
 class SweepItem(BaseModel):
     sweep_id: int
     date: datetime
@@ -137,6 +156,17 @@ class SweepItem(BaseModel):
 class SweepsResponse(BaseModel):
     sweeps: list[SweepItem]
 
+# Tested Item for Model Metrics
+class TestResultItem(BaseModel):
+    label: int
+    prob_ai: float
+
+class ModelMetricsResponse(BaseModel):
+    test_results: List[TestResultItem]
+
+# --- Database & Authentication Helpers ---
+
+# Gets a user from the database
 def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
   row = db.execute(
       "SELECT user_id, username, email, password FROM ss_users WHERE username"
@@ -147,6 +177,7 @@ def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
     return UserInDB(**dict(row))
   return None
 
+# Authenticates the user
 def authenticate_user(db: sqlite3.Connection, username: str, password: str):
     user = get_user(db, username)
     if not user:
@@ -156,6 +187,7 @@ def authenticate_user(db: sqlite3.Connection, username: str, password: str):
         return False
     return user
 
+# Creates an access token 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
@@ -166,6 +198,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
+# Gets details of a registered current user
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -185,6 +218,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: An
         raise credentials_exception
     return user
 
+# Gets details of a optional current user
 async def get_optional_current_user(token: Annotated[Optional[str], Depends(optional_oauth2_scheme)], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Optional[User]:
   if not token:
     return None
@@ -192,6 +226,8 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
     return await get_current_user(token=token, db=db)
   except HTTPException:
     return None
+
+# --- Routes / API Endpoint ---
 
 @app.get("/")
 async def root():
@@ -282,6 +318,13 @@ async def get_user_sweeps(
     ).fetchall()
 
     return {"sweeps": [dict(row) for row in rows]}
+
+@app.get("/modelmetrics", response_model=ModelMetricsResponse)
+def get_model_metrics():
+    metrics = model.metrics
+    if isinstance(metrics, dict) and "test_results" in metrics:
+        return metrics
+    return {"test_results": metrics}
 
 if __name__ == "__main__":
     import uvicorn
