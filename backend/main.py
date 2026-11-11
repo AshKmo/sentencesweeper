@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Dict, List, Optional
+from pathlib import Path
 
 import jwt
 from fastapi import FastAPI, Depends, HTTPException, Response, status
@@ -18,8 +19,8 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 DISABLE_ACCESS_CONTROL = False
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "SentSweep.db")
+REPO_DIR = Path(__file__).resolve().parent.parent
+DB_PATH = str(REPO_DIR / "SentSweep.db")
 
 def init_db():
   with sqlite3.connect(DB_PATH) as conn:
