@@ -26,8 +26,6 @@ import { Login } from "@mui/icons-material";
 import { useState, useContext } from "react";
 import { APIContext, APIError } from "../hooks/apiContext";
 
-const DISABLE_VALIDATION = (process.env.DISABLE_VALIDATION ?? "false") == "true";
-
 // define the labels and validation rules for each field
 const FIELDS = {
   username: {

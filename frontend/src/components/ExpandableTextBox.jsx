@@ -3,7 +3,7 @@ import { OutlinedInput, InputAdornment, IconButton, Typography } from "@mui/mate
 import { ExpandLess as ExpandLessIcon, ExpandMore as ExpandMoreIcon } from "@mui/icons-material";
 
 // an expandable box for showing the user's text entries
-export default function ExpandableTextBox({ value, sx, ...rest }) {
+export default function ExpandableTextBox({ value, ...rest }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -11,11 +11,6 @@ export default function ExpandableTextBox({ value, sx, ...rest }) {
       {...rest}
 
       value={value}
-
-      sx={{
-        overflow: "hidden",
-        ...sx
-      }}
 
       inputComponent={Typography}
       inputProps={{

@@ -8,13 +8,15 @@
 */
 
 import { FormHelperText } from "@mui/material";
-import { useId, useRef, useState, useContext } from "react";
+import { useId, useRef, useState, useContext, useEffect } from "react";
 import { FormControl, InputLabel, Button, Alert, Box, Stack, Typography } from "@mui/material";
 import { Check as CheckIcon, Close as CloseIcon, VerticalAlignBottom } from "@mui/icons-material"
 
 import { RuleValidatorFormContext } from "../hooks/ruleValidatorFormContext";
 import { APIError } from "../hooks/apiContext";
 import { SnackbarContext } from "../hooks/snackbarContext";
+
+const REACT_APP_DISABLE_VALIDATION = (process.env.REACT_APP_DISABLE_VALIDATION ?? "false") == "true";
 
 // a wrapper for a form field that provides the field with all the props it needs
 // this receives the field errors from the form itself and shows them alongside the field, as well as descriptions of the validation rules themselves and accessibility wiring
@@ -89,7 +91,7 @@ export function RuleValidatorFormField({
 
         {
           fieldData.serverError &&
-            <Alert severity="error" variant="outlined">
+            <Alert severity="error" variant="outlined" sx={{contain: "inline-size"}}>
               {fieldData.serverError}
             </Alert>
         }
@@ -152,7 +154,7 @@ export function RuleValidatorForm({
   children,
 }) {
   const initialValues = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.initialValue]))
-  const validationRules = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.validationRules]))
+  const validationRules = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, REACT_APP_DISABLE_VALIDATION ? [] : v.validationRules]))
 
   const [values, setValues] = useState(initialValues);
   const [touched, setTouched] = useState({});
@@ -182,6 +184,13 @@ export function RuleValidatorForm({
 
   const errors = validate({ ...initialValues, ...values }); // derived every render – always up to date
   const errorFor = (name) => (touched[name] ? errors[name] : undefined);
+
+  useEffect(() => {
+    checkErrors({
+      ...(serverResponseType === "error" ? {[Object.keys(fields)[0]]: null} : {}),
+      ...serverErrors
+    });
+  }, [serverErrors, serverResponseType]);
 
   // ONE handler for every input type.
   function handleChange(event) {
@@ -220,14 +229,7 @@ export function RuleValidatorForm({
     };
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault(); // stop the browser from reloading the page
-    setServerResponseType(null);
-    setServerResponse(null);
-    setTouched(
-      Object.fromEntries(Object.keys(fields).map((key) => [key, true])),
-    );
-
+  function checkErrors(errors) {
     const invalidFields = Object.keys(errors);
     if (invalidFields.length > 0) {
       // form.elements.namedItem() finds a control by name. Radio/checkbox groups
@@ -235,6 +237,22 @@ export function RuleValidatorForm({
       const element = formRef.current.elements.namedItem(invalidFields[0]);
       (element instanceof RadioNodeList ? element[0] : element)?.focus();
       // TODO: maybe show Snackbar alert when an error is found
+      return true;
+    }
+
+    return false;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault(); // stop the browser from reloading the page
+    setServerResponseType(null);
+    setServerResponse(null);
+    setServerErrors({});
+    setTouched(
+      Object.fromEntries(Object.keys(fields).map((key) => [key, true])),
+    );
+
+    if (checkErrors(errors)) {
       return;
     }
 

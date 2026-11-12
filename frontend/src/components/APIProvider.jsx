@@ -20,7 +20,7 @@ import { UNSAFE_createClientRoutesWithHMRRevalidationOptOut } from "react-router
 const API_DEMO_DELAY = 1000;
 
 // retrieve the backend's base URL from the dotenv, or use the default locahost:8000
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
+const REACT_APP_API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8000";
 
 // the name of the localstorage entry to store the session data in
 const SESSION_LOCALSTORAGE_LOCATION = "ss_session";
@@ -73,7 +73,7 @@ export function APIProvider({children}) {
     // function to encapsulate sending a direct API request to the backend
     // accepts parameters for timeout, whether to use authentication, a signal for aborting the request, and custom header data
     async function apiRequest(path, { method = "GET", body, timeout = 3000, authenticate = true, signal, headers = {} }) {
-        const url = `${API_BASE_URL}${path}`;
+        const url = `${REACT_APP_API_BASE_URL}${path}`;
 
         let response;
 

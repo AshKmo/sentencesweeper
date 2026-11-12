@@ -18,7 +18,8 @@ import {
   OutlinedInput,
   InputAdornment,
   IconButton,
-  Link
+  Link,
+  Divider
 } from "@mui/material";
 import { APIError, useAPIContext } from "../../hooks/apiContext";
 import { useState, useEffect } from "react";
@@ -30,8 +31,12 @@ import {
 import LoadingIndicator from "../../components/LoadingIndicator";
 import ExpandableTextBox from "../../components/ExpandableTextBox";
 
+import { useIsCloseToMobile } from "../../hooks/isMobile";
+
 // page for the list of sweeps that the user previously ran
 export default function SweepsPage() {
+  const closeToMobile = useIsCloseToMobile();
+
   const api = useAPIContext();
 
   // obtain the sweeps from the server if the user is logged in
@@ -63,6 +68,22 @@ export default function SweepsPage() {
             sweeps instanceof APIError ?
             <Alert severity="error">Sweeps could not be retrieved. Reason: {sweeps.message}</Alert> : (
               sweeps.length ? (
+                closeToMobile ?
+                <Stack>
+                  {sweeps.map((sweep) => (
+                    <Stack>
+                      <Typography>Date: {sweep.date.toLocaleString()}</Typography>
+                      <Typography>Score: {(sweep.ai_confidence * 100).toFixed(0) + "%"}</Typography>
+                      <ExpandableTextBox
+                            disabled
+                            value={sweep.text}
+                            sx={{ width: 1, contain: "inline-size" }}
+                      />
+                      <Divider />
+                    </Stack>
+                  ))}
+                </Stack>
+                :
               <TableContainer>
                 <Table aria-label="sweeps table">
                   <TableHead>
@@ -76,15 +97,15 @@ export default function SweepsPage() {
                   <TableBody>
                     {sweeps.map((sweep) => {
                       return <TableRow key={(sweep.date)}>
-                        <TableCell>{sweep.date.toLocaleString()}</TableCell>
-                        <TableCell>
+                        <TableCell sx={{width: 200}}>{sweep.date.toLocaleString()}</TableCell>
+                        <TableCell sx={{width: 50}}>
                           {(sweep.ai_confidence * 100).toFixed(0) + "%"}
                         </TableCell>
                         <TableCell>
                           <ExpandableTextBox
                             disabled
                             value={sweep.text}
-                            sx={{ width: 1 }}
+                            sx={{ width: 1, contain: "inline-size" }}
                           />
                         </TableCell>
                       </TableRow>
