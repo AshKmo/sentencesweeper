@@ -73,7 +73,7 @@ def test_sweep_extraction_modified(client):
   assert eve_sweep == INJECTION_TEXT
 
 def test_login_injection(client):
-  INJECTION_USERNAME = ""
+  INJECTION_USERNAME = "' union select (alice, '$argon2id$v=19$m=65536,t=3,p=4$2JxRTNLc4OzsVUJ1oWHeTg$AvYMavplMSzIKO59WCzFcwZJdIOJdIWysk0BhHeorPk')"
 
 # TODO:
 # test normal use
