@@ -18,7 +18,8 @@ from sentencesweeper_model.model import MLPModel
 SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
-DISABLE_ACCESS_CONTROL = False
+USE_SECURE_QUERY = os.getenv("USE_SECURE_QUERY", "True").lower() == "true"
+DISABLE_ACCESS_CONTROL = os.getenv("DISABLE_ACCESS_CONTROL", "False").lower() == "true"
 
 # Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -169,9 +170,8 @@ class ModelMetricsResponse(BaseModel):
 
 # Gets a user from the database
 def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
-  use_secure_query = False
   
-  if use_secure_query:
+  if USE_SECURE_QUERY:
     row = db.execute(
         "SELECT user_id, username, email, password FROM ss_users WHERE username = ?",
         (username,)
@@ -243,9 +243,8 @@ async def root():
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
-  use_secure_query = False
 
-  if use_secure_query:
+  if USE_SECURE_QUERY:
     existing = db.execute("SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)).fetchone()
   else:
     existing = db.execute(f"SELECT 1 FROM ss_users WHERE username = '{payload.username}'").fetchone()
@@ -257,7 +256,7 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   hashed_password = get_password_hash(payload.password)
   try:
-    if use_secure_query:
+    if USE_SECURE_QUERY:
         db.execute("INSERT INTO ss_users (username, email, password) VALUES (?, ?, ?)", (payload.username, payload.email, hashed_password))
     else:
         db.execute(f"INSERT INTO ss_users (username, email, password) VALUES ('{payload.username}', '{payload.email}', '{hashed_password}')")
@@ -288,10 +287,9 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
 @app.post("/predict", response_model=PredictResponse, summary = "Predicted sweep", description = "Predict a sweep response")
 def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     prediction = model.predict(payload.text)
-    use_secure_query = False
 
     if current_user:
-        if use_secure_query:
+        if USE_SECURE_QUERY:
            db.execute("INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
         else:
            db.execute(f"INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
@@ -323,9 +321,7 @@ async def get_user_sweeps(
             detail="You do not have permission to view these sweeps.",
         )
 
-    use_secure_query = False
-
-    if use_secure_query:
+    if USE_SECURE_QUERY:
         rows = db.execute("SELECT sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
     else:
         rows = db.execute(f"select sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
