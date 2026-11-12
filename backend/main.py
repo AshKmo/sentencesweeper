@@ -168,16 +168,16 @@ class ModelMetricsResponse(BaseModel):
 
 # Gets a user from the database
 def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
-  use_insecure_query = False
+  use_secure_query = True
   
-  if use_insecure_query:
-    row = db.execute(
-        f"SELECT user_id, username, email, password FROM ss_users WHERE username = '{username}'"
-    ).fetchone()
-  else:
+  if use_secure_query:
     row = db.execute(
         "SELECT user_id, username, email, password FROM ss_users WHERE username = ?",
         (username,)
+    ).fetchone()
+  else:
+    row = db.execute(
+        f"SELECT user_id, username, email, password FROM ss_users WHERE username = '{username}'"
     ).fetchone()
 
   if row:
@@ -242,12 +242,12 @@ async def root():
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT)
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
-  use_insecure_query = False
+  use_secure_query = True
 
-  if use_insecure_query:
-    existing = db.execute(f"SELECT 1 FROM ss_users WHERE username = '{payload.username}'").fetchone()
-  else:
+  if use_secure_query:
     existing = db.execute("SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)).fetchone()
+  else:
+    existing = db.execute(f"SELECT 1 FROM ss_users WHERE username = '{payload.username}'").fetchone()
 
   if existing:
     raise HTTPException(
@@ -256,10 +256,10 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   hashed_password = get_password_hash(payload.password)
   try:
-    if use_insecure_query:
-        db.execute(f"INSERT INTO ss_users (username, email, password) VALUES ('{payload.username}', '{payload.email}', '{hashed_password}')")
-    else:
+    if use_secure_query:
         db.execute("INSERT INTO ss_users (username, email, password) VALUES (?, ?, ?)", (payload.username, payload.email, hashed_password))
+    else:
+        db.execute(f"INSERT INTO ss_users (username, email, password) VALUES ('{payload.username}', '{payload.email}', '{hashed_password}')")
 
     db.commit()
   except sqlite3.IntegrityError:
@@ -287,13 +287,14 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
 @app.post("/predict", response_model=PredictResponse)
 def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     prediction = model.predict(payload.text)
-    use_insecure_query = False
+    use_secure_query = True
 
     if current_user:
-        if use_insecure_query:
-            db.execute(f"INSERT INTO ss_sweeps (date, score, text) VALUES ('{datetime.now(timezone.utc).isoformat()}', '{prediction['ai']}', '{payload.text}')")
-        else:
+        if use_secure_query:
             db.execute("INSERT INTO ss_sweeps (date, score, text) VALUES (?, ?, ?)",(datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text))
+        else:
+           db.execute(f"INSERT INTO ss_sweeps (date, score, text) VALUES ('{datetime.now(timezone.utc).isoformat()}', '{prediction['ai']}', '{payload.text}')")
+
         db.commit()
 
     return PredictResponse(
@@ -321,9 +322,9 @@ async def get_user_sweeps(
             detail="You do not have permission to view these sweeps.",
         )
 
-    use_insecure_query = False
+    use_secure_query = True
 
-    if use_insecure_query:
+    if use_secure_query:
         rows = db.execute("SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC").fetchall()
     else:
         rows = db.execute(f"SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC").fetchall()
