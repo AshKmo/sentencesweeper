@@ -41,7 +41,8 @@ def init_db():
                 sweep_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 date TEXT NOT NULL,
                 score REAL NOT NULL,
-                text TEXT NOT NULL
+                text TEXT NOT NULL,
+                username TEXT NOT NULL UNIQUE
             )
         """)
     conn.commit()
@@ -325,9 +326,9 @@ async def get_user_sweeps(
     use_secure_query = False
 
     if use_secure_query:
-        rows = db.execute("SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC").fetchall()
+        rows = db.execute("SELECT sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
     else:
-        rows = db.execute(f"SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC").fetchall()
+        rows = db.execute(f"select sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
 
     return {"sweeps": [dict(row) for row in rows]}
 
