@@ -292,9 +292,9 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
 
     if current_user:
         if use_secure_query:
-            db.execute("INSERT INTO ss_sweeps (date, score, text) VALUES (?, ?, ?)",(datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text))
+           db.execute("INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
         else:
-           db.execute(f"INSERT INTO ss_sweeps (date, score, text) VALUES ('{datetime.now(timezone.utc).isoformat()}', '{prediction['ai']}', '{payload.text}')")
+           db.execute(f"INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
 
         db.commit()
 
