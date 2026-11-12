@@ -13,7 +13,7 @@ def create_user(client, username, email, password):
 
 def login_token(client, username, password):
   r = client.post(
-    "/createuser",
+    "/token",
     data={
       "username": username,
       "password": password
@@ -35,12 +35,16 @@ def predict(client, text, token = None):
     }
   )
 
+  assert r.status_code == 200
+
   return r.json()
 
-def get_sweeps(client, token, username):
+def get_sweeps(client, username, token):
   r = client.get(
     f"/sweeps/{username}",
     headers={
       **({"Authorization": f"Bearer {token}"} if token != None else {})
     }
   )
+
+  return r.json(), r.status_code

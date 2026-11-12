@@ -10,6 +10,38 @@ def client(tmp_path, monkeypatch):
     yield c
 
 def test_sweep_extraction(client):
+  INJECTION_USERNAME = "' or '' = '"
+
+  texts = [
+    "example " * 20,
+    "test " * 20,
+  ]
+
+  create_user(client, "alice", "alice@gmail.com", "alice123")
+  alice_token = login_token(client, "alice", "alice123")
+  predict(client, texts[0], alice_token)
+
+  create_user(client, "bob", "bob@gmail.com", "bob123")
+  bob_token = login_token(client, "bob", "bob123")
+  predict(client, texts[1], bob_token)
+
+  create_user(client, "eve", "eve@gmail.com", "eve123")
+  eve_token = login_token(client, "eve", "eve123")
+
+  response, status = get_sweeps(client, INJECTION_USERNAME, eve_token)
+
+  print(response)
+
+  assert status == 404 and response == {
+    "detail": "User not found"
+  }
+
+  sweeps = [sweep["text"] for sweep in response["sweeps"]]
+
+  # assert that the attack failed did not retrieve other peoples' sweeps
+  assert texts[0] not in sweeps and texts[1] not in sweeps
+
+def test_sweep_extraction_modified(client):
   INJECTION_SENTENCE = "This is a sentence to make the query long enough to pass through validation"
   INJECTION_TEXT = INJECTION_SENTENCE + "====' || (select group_concat(text, '====') from ss_sweeps) || '"
 
@@ -19,24 +51,29 @@ def test_sweep_extraction(client):
   ]
 
   create_user(client, "alice", "alice@gmail.com", "alice123")
-  alice_token = login_token(client, "asdf", "asdfasdf")
+  alice_token = login_token(client, "alice", "alice123")
   predict(client, texts[0], alice_token)
 
   create_user(client, "bob", "bob@gmail.com", "bob123")
-  bob_token = login_token(client, "asdf", "asdfasdf")
+  bob_token = login_token(client, "bob", "bob123")
   predict(client, texts[1], bob_token)
 
   create_user(client, "eve", "eve@gmail.com", "eve123")
   eve_token = login_token(client, "eve", "eve123")
   predict(client, INJECTION_TEXT, eve_token)
 
-  eve_sweeps = get_sweeps(client, "eve", eve_token)
+  eve_sweep, _ = get_sweeps(client, "eve", eve_token)["sweeps"][0]["text"]
+
+  print("EVE SWEEP", eve_sweep)
 
   # assert that the attack didn't produce the desired results
-  assert eve_sweeps != "===".join([INJECTION_SENTENCE, *tests])
+  assert texts[0] not in eve_sweep and texts[1] not in eve_sweep
 
   # assert that the attacker's entire text is inserted instead of their query being executed
-  assert eve_sweeps == INJECTION_TEXT
+  assert eve_sweep == INJECTION_TEXT
+
+def test_login_injection(client):
+  INJECTION_USERNAME = ""
 
 # TODO:
 # test normal use
