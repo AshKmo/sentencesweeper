@@ -168,11 +168,8 @@ class ModelMetricsResponse(BaseModel):
 
 # Gets a user from the database
 def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
-  row = db.execute(
-      "SELECT user_id, username, email, password FROM ss_users WHERE username"
-      " = ?",
-      (username,),
-  ).fetchone()
+  # row = db.execute("SELECT user_id, username, email, password FROM ss_users WHERE username"" = ?", (username,)).fetchone()
+  row = db.execute(f"SELECT user_id, username, email, password FROM ss_users WHERE username = '{username}'").fetchone()
   if row:
     return UserInDB(**dict(row))
   return None
@@ -235,9 +232,8 @@ async def root():
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT)
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
-  existing = db.execute(
-      "SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)
-  ).fetchone()
+  # existing = db.execute("SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)).fetchone()
+  existing = db.execute(f"SELECT 1 FROM ss_users WHERE username = '{payload.username}'").fetchone()
 
   if existing:
     raise HTTPException(
@@ -246,10 +242,12 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   hashed_password = get_password_hash(payload.password)
   try:
-    db.execute(
-        "INSERT INTO ss_users (username, email, password) VALUES (?, ?, ?)",
-        (payload.username, payload.email, hashed_password),
-    )
+    # db.execute(
+        # "INSERT INTO ss_users (username, email, password) VALUES (?, ?, ?)",
+        # (payload.username, payload.email, hashed_password),
+    # )
+    db.execute(f"INSERT INTO ss_users (username, email, password) VALUES ('{payload.username}', '{payload.email}', '{hashed_password}')")
+
     db.commit()
   except sqlite3.IntegrityError:
     raise HTTPException(
@@ -278,14 +276,15 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
     prediction = model.predict(payload.text)
 
     if current_user:
-        db.execute(
-            "INSERT INTO ss_sweeps (date, score, text) VALUES (?, ?, ?)",
-            (
-                datetime.now(timezone.utc).isoformat(),
-                prediction["ai"],
-                payload.text,
-            ),
-        )
+        # db.execute(
+            # "INSERT INTO ss_sweeps (date, score, text) VALUES (?, ?, ?)",
+            # (
+                # datetime.now(timezone.utc).isoformat(),
+                # prediction["ai"],
+                # payload.text,
+            # ),
+        # )
+        db.execute(f"INSERT INTO ss_sweeps (date, score, text) VALUES ('{datetime.now(timezone.utc).isoformat()}', '{prediction['ai']}', '{payload.text}')")
         db.commit()
 
     return PredictResponse(
@@ -314,7 +313,7 @@ async def get_user_sweeps(
         )
 
     rows = db.execute(
-        "SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC"
+        f"SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC"
     ).fetchall()
 
     return {"sweeps": [dict(row) for row in rows]}
