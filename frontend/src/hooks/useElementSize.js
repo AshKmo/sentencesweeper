@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// useElementSize algorithm from the Week 8 React demo
-// TODO: credit
+// useElementSize component for the SHAP Waterfall diagram and the Threshold Explorer from the Week 8 React demo by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8?module_item_id=5825494
 
 /**
  * useElementSize – measures an element and re-renders when its size changes.

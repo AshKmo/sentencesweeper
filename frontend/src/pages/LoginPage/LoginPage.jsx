@@ -1,6 +1,6 @@
 import { Link } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import {
   Typography,
   Box,
@@ -17,10 +17,7 @@ import { useAPIContext } from "../../hooks/apiContext";
 export default function LoginPage() {
   const api = useAPIContext();
 
-  const location = useLocation()
-  
-  const params = new URLSearchParams(location.search);
-
+  // whether the form is a sign-up form or a login form
   const [signUp, setSignUp] = useState(false);
 
   const navigate = useNavigate();
@@ -35,6 +32,7 @@ export default function LoginPage() {
           <Stack>
       <AccountForm
       signupHandler={async (username, email, password) => {
+        // send the user details back to the server to create the user account
         try {
           await api.signUp(username, email, password);
 
@@ -45,6 +43,7 @@ export default function LoginPage() {
         }
       }}
       loginHandler={async (username, password) => {
+        // attempt to confirm the credentials with the server to obtain a token
         try {
           await api.login(username, password);
 

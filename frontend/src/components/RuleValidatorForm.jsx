@@ -1,3 +1,12 @@
+/*
+  RuleValidatorForm.jsx
+  
+  This file implements a basic structure for an MUI form that validates its input based on a series of validation rules for each input.
+  The form can be reused to create as many forms as one likes with whatever inputs and validation restrictions one wants.
+  The logic for this form is based on logic from the Week 8 React Showcase by Ricky Dong:
+  https://swinburne.instructure.com/courses/77371/pages/week-8?module_item_id=5825494
+*/
+
 import { FormHelperText } from "@mui/material";
 import { useId, useRef, useState, useContext } from "react";
 import { FormControl, InputLabel, Button, Alert, Box, Stack, Typography } from "@mui/material";
@@ -7,6 +16,8 @@ import { RuleValidatorFormContext } from "../hooks/ruleValidatorFormContext";
 import { APIError } from "../hooks/apiContext";
 import { SnackbarContext } from "../hooks/snackbarContext";
 
+// a wrapper for a form field that provides the field with all the props it needs
+// this receives the field errors from the form itself and shows them alongside the field, as well as descriptions of the validation rules themselves and accessibility wiring
 export function RuleValidatorFormField({
   name,
   hint,
@@ -15,12 +26,14 @@ export function RuleValidatorFormField({
   inputConstructor,
   ...rest
 }) {
+  // retrieve the errors and indicators for this field from the form itself
   const fieldData = useContext(RuleValidatorFormContext).fieldData(name);
 
   const msgId = `${fieldData.id}-msg`;
 
   const inputId = `${fieldData.id}-input`;
 
+  // set all the props the actual input component will need
   const inputProps = {
     id: inputId,
     name,
@@ -29,8 +42,11 @@ export function RuleValidatorFormField({
     value: fieldData.value,
     onChange: fieldData.onInputChange,
     onBlur: fieldData.onInputBlur,
-    "aria-invalid": Boolean(fieldData.error),
+
+    // accessibility wiring; this allows screen readers to describe the field using the field description or its error
+    "aria-invalid": !!fieldData.error,
     "aria-describedby": msgId,
+
     disabled: fieldData.submitting
   };
 
@@ -49,6 +65,7 @@ export function RuleValidatorFormField({
       <Stack spacing={2}>
         <Stack sx={{ marginTop: 1, contain: "inline-size" }} spacing={0}>
           {
+            // show each of the validation rules that the user must satisfy, with a little cross or tick to indicate whether they are satisfied
             fieldData.ruleData.map(rule => {
               const color = rule.satisfied ? "success" : undefined;
 
@@ -81,6 +98,7 @@ export function RuleValidatorFormField({
   );
 }
 
+// a submit button that tells the form the data needs to be submitted
 export function RuleValidatorFormSubmitButton({ children, ...props }) {
   const formData = useContext(RuleValidatorFormContext);
 
@@ -96,6 +114,7 @@ export function RuleValidatorFormSubmitButton({ children, ...props }) {
   );
 }
 
+// a component that can be included somewhere in the form to retrieve and show the server's response
 export function RuleValidatorFormServerResponse({ ...props }) {
   const formData = useContext(RuleValidatorFormContext);
 
@@ -110,6 +129,23 @@ export function RuleValidatorFormServerResponse({ ...props }) {
   );
 }
 
+// reusable validator form component that checks its inputs against a series of validation rules
+// accepts parameters for the function to execute when a valid submission is made, and descriptions for each field in the form:
+/*
+[
+  "fieldName": {
+    initialValue: "the initial value of the field",
+    validationRules: [
+      {
+        label: "information the user sees about the validation rule",
+        message: "information the user sees next to the field itself when the rule is broken",
+        test: (value, values) => value.length < 100, // the rule itself, which is a function accepting the value for this particular field and the values of each other field
+      },
+      {
+    ],
+  },
+]
+*/
 export function RuleValidatorForm({
   submitHandler,
   fields,
@@ -198,15 +234,17 @@ export function RuleValidatorForm({
       // share a name, so we get a RadioNodeList → focus its first control.
       const element = formRef.current.elements.namedItem(invalidFields[0]);
       (element instanceof RadioNodeList ? element[0] : element)?.focus();
-      //showToast({ type: 'error', title: 'Please check the form', message: `${invalidFields.length} field(s) need attention.` });
+      // TODO: maybe show Snackbar alert when an error is found
       return;
     }
 
+    // submit the results to the server and show any errors that are returned by it
     setSubmitting(true);
     try {
       const response = await submitHandler(values);
 
       if (response) {
+        // if there is a general error, show it as an alert and also show it in the error location in the form
         if (response.generalError) {
           setServerResponseType("error");
           setServerResponse(response.generalError);
@@ -219,6 +257,7 @@ export function RuleValidatorForm({
           });
         }
 
+        // if there are field errors, show them beside each field
         if (response.fieldErrors) {
           setServerErrors(response.fieldErrors);
         }
@@ -229,6 +268,7 @@ export function RuleValidatorForm({
         }
       }
     } catch (error) {
+      // if there was an error in the submission process itself, catch it and print a friendly error message to the user
       setServerResponseType("error");
       setServerResponse(error instanceof APIError ? error.message : (() => {
         console.error(error);
@@ -239,20 +279,12 @@ export function RuleValidatorForm({
     }
   }
 
-  function handleReset() {
-    setValues(initialValues);
-    setTouched({});
-    setServerResponseType(null);
-    setServerResponse(null);
-    // File inputs cannot be controlled (their value is read-only), so clear the DOM node directly.
-    if (fileRef.current) fileRef.current.value = "";
-  }
-
+  // make the appropriate data available to each field
   const formData = {
-    submitting,
+    submitting, // disable the fields when the form is being submitted
     fieldData,
     serverResponse: {
-      type: serverResponseType,
+      type: serverResponseType, // whether the server response is an error
       response: serverResponse
     }
   };

@@ -1,3 +1,8 @@
+/*
+  App.js, the main entry point for the app
+  Lazily loads the pages the user requests, and automatically handles page titles and path routing
+*/
+
 import { lazy, createContext, useContext, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
@@ -6,7 +11,7 @@ import { Box } from "@mui/material";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 
-// load all pages from their respective JSX files
+// load all pages lazily from their respective JSX files
 const ErrorFallbackPage = lazy(() => import(`./pages/ErrorFallbackPage/ErrorFallbackPage.jsx`));
 const HomePage = lazy(() => import(`./pages/HomePage/HomePage.jsx`));
 const AboutPage = lazy(() => import(`./pages/AboutPage/AboutPage.jsx`));
@@ -16,11 +21,13 @@ const NotFoundPage = lazy(() => import(`./pages/NotFound/NotFound.jsx`));
 
 const PageTitleContext = createContext("SentenceSweeper");
 
+// a wrapper for each page, which automatically handles the document title and 
 function Page({ title, children }) {
   const parentTitle = useContext(PageTitleContext);
 
   const combinedTitle = `${title} | ${parentTitle}`;
 
+  // set the document title based on the combined title developed above
   useEffect(() => {
     document.title = combinedTitle;
   });
@@ -38,6 +45,7 @@ function Page({ title, children }) {
   );
 }
 
+// establish the routing layout for the site
 function App() {
   return (
     <Routes>

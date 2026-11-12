@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 
+// an error class for returning error messages from the server to API callers
 export class APIError extends Error {
     constructor(message, status = 0, detail) {
         super(message);
@@ -9,10 +10,12 @@ export class APIError extends Error {
         this.detail = detail;
     }
 
+    // whether or not the error suggests the backend is offline
     get isOffline() {
         return this.status === 0;
     }
 
+    // function for converting a form error into a format that the form can show next to the affected fields
     get formErrors() {
         if (this.status === 422 && Array.isArray(this.detail)) {
             if (this.detail.length === 1 && this.detail[0].loc.at(-1) === "body") {

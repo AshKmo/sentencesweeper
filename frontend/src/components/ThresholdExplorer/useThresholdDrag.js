@@ -1,3 +1,6 @@
+// useThresholdDrag.js from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * useThresholdDrag – everything that MOVES the threshold line in ScoreHistogram,
  * packed into a custom hook: d3.drag (mouse + touch), a click / tap on the plot,

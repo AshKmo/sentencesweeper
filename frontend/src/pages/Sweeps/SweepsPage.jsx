@@ -20,24 +20,30 @@ import {
   IconButton,
   Link
 } from "@mui/material";
-import { useAPIContext } from "../../hooks/apiContext";
+import { APIError, useAPIContext } from "../../hooks/apiContext";
 import { useState, useEffect } from "react";
 
 import {
   ExpandMore as ExpandMoreIcon,
   ExpandLess as ExpandLessIcon
 } from "@mui/icons-material";
+import LoadingIndicator from "../../components/LoadingIndicator";
 
+// page for the list of sweeps that the user previously ran
 export default function SweepsPage() {
   const api = useAPIContext();
 
+  // obtain the sweeps from the server if the user is logged in
   const [sweeps, setSweeps] = useState(null);
-
   useEffect(() => {
     (async () => {
       try {
         if (api.session) {
-          setSweeps(await api.getSweeps());
+          try {
+            setSweeps(await api.getSweeps());
+          } catch (error) {
+            setSweeps(error);
+          }
         }
       } catch (e) {
         console.error(e);
@@ -52,7 +58,9 @@ export default function SweepsPage() {
       <Card>
         <CardContent>
           {api.session ? (
-            sweeps ? (
+            sweeps ?
+            sweeps instanceof APIError ?
+            <Alert severity="error">Sweeps could not be retrieved. Reason: {sweeps}</Alert> : (
               sweeps.length ? (
               <TableContainer>
                 <Table aria-label="sweeps table">
@@ -83,12 +91,7 @@ export default function SweepsPage() {
                 </Table>
               </TableContainer>
               ) : <Typography>You currently have no Sweeps under your account. Head to <Link to="/" component={NavLink}>the homepage</Link> to submit one.</Typography>
-            ) : <>
-              <Stack sx={{alignItems: "center"}}>
-                <CircularProgress />
-                <Typography>Retrieving texts...</Typography>
-              </Stack>
-            </>
+            ) : <LoadingIndicator>Loading texts...</LoadingIndicator>
           ) : (
             <Alert severity="error">
               You are not logged in; only logged-in users can view their Sweeps
@@ -100,6 +103,7 @@ export default function SweepsPage() {
   );
 }
 
+// an expandable box for showing the user's text entries
 function ExpandableTextBox({ ...rest }) {
   const [expanded, setExpanded] = useState(false);
 

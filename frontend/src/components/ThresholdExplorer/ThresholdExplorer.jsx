@@ -1,8 +1,11 @@
+// This file is heavily based on ThresholdExplorer.jsx from the Week 8 React Showcase by Ricky Dong, with heavy modifications for our use case
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ThresholdExplorer – LINKED VIEWS driven by ONE piece of React state.
  *
- * A classifier gives every URL a score; the THRESHOLD decides where
- * "legitimate" ends and "phishing" begins. Drag it in the histogram, use the
+ * A classifier gives every text a score; the THRESHOLD decides where
+ * "human-authored" ends and "AI-generated" begins. Drag it in the histogram, use the
  * slider or the arrow keys, pick a preset, or click a point on either curve:
  * every view re-renders from the same `threshold` value (one-way data flow).
  *
@@ -12,7 +15,6 @@
  */
 import { useCallback, useEffect, useRef, useState, useId } from 'react';
 import * as d3 from 'd3';
-import { testSet, PREVALENCE } from './phishingData.js';
 import {
   averagePrecision, bestF1Threshold, confusionAt, metricsFrom, rocAuc, thresholdCurve, thresholdForRecall,
 } from './metrics.js';
@@ -35,19 +37,22 @@ import {
   ToggleButton
 } from "@mui/material"
 import LabeledSlider from '../LabeledSlider.jsx';
+import { useAPIContext } from '../../hooks/apiContext.jsx';
 
-// Things that never change are computed ONCE, outside the component.
-const CURVE = thresholdCurve(testSet); // every possible operating point
-const AUC = rocAuc(CURVE);
-const AP = averagePrecision(CURVE);
-const BASELINE = metricsFrom(confusionAt(testSet, 0.5));
-const PRESETS = [
-  { label: 'Default', value: 0.5 },
-  { label: 'Best F1', value: bestF1Threshold(testSet) },
-  { label: 'Catch 95% of AI-generated', value: thresholdForRecall(testSet, 0.95) },
-];
+export default function ThresholdExplorer({threshold, setThreshold, testSet}) {
+  const CURVE = thresholdCurve(testSet); // every possible operating point
+  const AUC = rocAuc(CURVE);
+  const AP = averagePrecision(CURVE);
+  const BASELINE = metricsFrom(confusionAt(testSet, 0.5));
+  const PRESETS = [
+    { label: 'Default', value: 0.5 },
+    { label: 'Best F1', value: bestF1Threshold(testSet) },
+    { label: 'Catch 95% of AI-generated', value: thresholdForRecall(testSet, 0.95) },
+  ];
 
-export default function ThresholdExplorer({threshold, setThreshold}) {
+  const POSITIVES = testSet.filter((d) => d.label === 1).length; // 160
+  const PREVALENCE = POSITIVES / testSet.length; // 0.16
+
   const [mode, setMode] = useState('share'); // histogram y: 'share' of class | raw 'count'
   const timerRef = useRef(null); // the running preset animation, if any
 
@@ -117,9 +122,9 @@ export default function ThresholdExplorer({threshold, setThreshold}) {
           reference={{ type: 'horizontal', y: PREVALENCE, label: `no skill = ${Math.round(PREVALENCE * 100)}% AI-generated` }}
           summary={`AP = ${AP.toFixed(3)}`} />
       </div>
-      <p className="small muted m-0">Click a point on either curve to use its threshold.</p>
+      <p className="small muted m-0">Click a point on either curve to use its threshold.</p> */}
 
-      <ThresholdTable threshold={threshold} /> */}
+      <ThresholdTable threshold={threshold} testSet={testSet} />
     </Stack>
   );
 }

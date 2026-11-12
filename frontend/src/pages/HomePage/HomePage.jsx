@@ -1,5 +1,5 @@
-import { Divider, Link } from "@mui/material";
-import { useState, useRef } from "react";
+import { Alert, Divider, Link } from "@mui/material";
+import { useState, useRef, useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import {
   Card,
@@ -21,11 +21,13 @@ import {
 } from "../../components/RuleValidatorForm";
 
 import ThresholdExplorer from "../../components/ThresholdExplorer/ThresholdExplorer";
-import { useAPIContext } from "../../hooks/apiContext";
+import { APIError, useAPIContext } from "../../hooks/apiContext";
 import { useIsMobile } from "../../hooks/hooks";
 import LabeledSlider from "../../components/LabeledSlider";
 import ShapWaterfall from "../../components/ShapWaterfall/ShapWaterfall";
+import LoadingIndicator from "../../components/LoadingIndicator";
 
+// the home page, containing the model form, the threshold analyser and the SHAP waterfall display
 export default function HomePage() {
   const isMobile = useIsMobile();
 
@@ -33,6 +35,8 @@ export default function HomePage() {
 
   const [threshold, setThreshold] = useState(0.5);
 
+  // the texts that have been processed so far
+  // also include an example case so that the user can see what would be there
   const [texts, setTexts] = useState([
     {
       id: 0,
@@ -54,6 +58,7 @@ export default function HomePage() {
     },
   ]);
 
+  // function to add a text to the list of current texts with the prediction and its metrics for the waterfall
   function addText(text, prediction) {
     setTexts((texts) =>
       texts.concat([
@@ -67,37 +72,45 @@ export default function HomePage() {
     );
 
     setWaterfallSelectedTextId(texts.length);
-
-    console.log({
-      id: texts.length,
-      text: text,
-      base_rate: prediction.explainer_base,
-      features: prediction.explainer_values,
-    });
   }
 
+  // state to hold the metrics sent back from the server when predicting
   const [serverResults, setServerResults] = useState(null);
 
-  const [waterfallSelectedTextId, setWaterfallSelectedTextId] = useState(
-    texts[0].id,
-  );
-
+  // the probability returned by the server
   const probability = serverResults
     ? +Math.floor(serverResults?.prob_ai * 100).toFixed(0)
     : null;
+  
+  // the actual prediction, based on the current threshold
   const prediction = serverResults ? serverResults.prob_ai >= threshold : null;
 
+  // the color of the prediction, used in the percentage display
   const resultColor =
     prediction === null ? "" : prediction ? "error" : "success";
 
-  function validate(values) {
-    const errors = {};
+  // retrieve the test set used in the threshold display
+  const [thresholdTestSet, setThresholdTestSet] = useState(null);
+  useEffect(() => {
+    (async()=>{
+      // retrieve the real threshold data from the FastAPI backend
+      let results;
+      try {
+        // convert the rows into the format usable by the threshold explorer
+        results = (await api.getModelMetrics()).test_results.map(row => ({label: row.label, score: row.prob_ai}));;
+      } catch (error) {
+        // show an error if we can't retrieve them
+        results = error;
+      }
 
-    if (values.text.length < 100 || values.text.length > 25_000)
-      errors.text = "Length must be between 100 and 25,000 characters";
+      setThresholdTestSet(results);
+    })();
+  }, []);
 
-    return errors;
-  }
+  // the currently selected text in the waterfall display
+  const [waterfallSelectedTextId, setWaterfallSelectedTextId] = useState(
+    texts[0].id,
+  );
 
   return (
     <Stack>
@@ -113,11 +126,13 @@ export default function HomePage() {
                 fields={{
                   text: {
                     initialValue: "",
+                    // validation rules for the form
+                    // the only rule in this case is that the length of the piece of text entered is within 100 and 10,000
                     validationRules: [
                       {
                         label: "Between 100 and 10,000 characters long",
                         message: "Must be 100 to 10,000 characters long",
-                        test: (v) => 100 <= v.length && v.length <= 100_000,
+                        test: (v) => 100 <= v.length && v.length <= 10_000,
                       },
                     ],
                   },
@@ -126,6 +141,7 @@ export default function HomePage() {
                   setServerResults(null);
 
                   try {
+                    // send the results off to the server for prediction
                     const serverResults = await api.predict(values.text);
                     setServerResults(serverResults);
                     addText(values.text, serverResults);
@@ -213,10 +229,13 @@ export default function HomePage() {
               counts if you wish.
             </Typography>
 
-            <ThresholdExplorer
-              threshold={threshold}
-              setThreshold={setThreshold}
-            />
+            {thresholdTestSet ?
+            thresholdTestSet instanceof APIError ? <Alert severity="error">Test data could not be retrieved. Reason: {thresholdTestSet.message}</Alert> :
+              <ThresholdExplorer
+                threshold={threshold}
+                setThreshold={setThreshold}
+                testSet={thresholdTestSet}
+              /> : <LoadingIndicator>Loading evaluation data...</LoadingIndicator>}
           </Stack>
         </CardContent>
       </Card>

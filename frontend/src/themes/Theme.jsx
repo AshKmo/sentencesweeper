@@ -1,5 +1,7 @@
 import { createTheme } from "@mui/material";
 
+// the global theme to be used throughout the interface
+// this specifies the colors, fonts, and default styling for each MUI component
 const themeOptions = {
     palette: {
         mode: 'dark',
@@ -36,7 +38,7 @@ const themeOptions = {
 
 export const theme = createTheme(themeOptions);
 
-// light theme settings
+// light theme settings - only for future expansion
 /*
 const themeOptions = {
     palette: {

@@ -1,6 +1,9 @@
+// ScoreHistogram.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ScoreHistogram – the model's scores for each TRUE class, mirrored around a
- * baseline (legitimate above, phishing below), with a draggable threshold.
+ * baseline (human-authored above, AI-generated below), with a draggable threshold.
  *
  * Pattern: D3 calculates, React renders
  * d3.bin + d3.scaleLinear compute the numbers, React draws every <path>.
@@ -13,7 +16,6 @@ import useElementSize from '../../hooks/useElementSize.js';
 import ChartTooltip, { TooltipRow } from '../ChartTooltip.jsx';
 import { columnPath, num, pct } from '../../helpers/chart.js';
 import useThresholdDrag from './useThresholdDrag.js';
-import { CLASSES } from './phishingData.js';
 import { useTheme } from "@mui/material/styles";
 
 import {
@@ -27,12 +29,16 @@ import {
   Square as SquareIcon
 } from "@mui/icons-material";
 
-//const BINS = 40;
 const BINS = 40;
 const HEIGHT = 400;
-const M = { top: 34, right: 12, bottom: 40, left: 46 };
+const M = { top: 34, right: 12, bottom: 40, left: 56 };
 
-export default function ScoreHistogram({ rows, threshold, onThresholdChange, mode, matrix }) {
+const CLASSES = [
+  { label: 0, name: 'Human-authored', color: 'primary' },
+  { label: 1, name: 'AI-generated', color: 'secondary' },
+];
+
+export default function ScoreHistogram({ rows, threshold, onThresholdChange, mode, matrix, testSet }) {
   const [ref, { width }] = useElementSize();
   const [hoverBin, setHoverBin] = useState(null);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, ''); // safe for url(#id)
@@ -97,7 +103,7 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
       <div className="viz" ref={ref} style={{position: "relative"}}>
         {width > 0 && (
           <svg width={width} height={HEIGHT} role="group"
-            aria-label={`Mirrored histogram of model scores. Threshold ${threshold.toFixed(2)}: ${matrix.fp} false positives above it, ${matrix.fn} missed phishing URLs below it.`}>
+            aria-label={`Mirrored histogram of model scores. Threshold ${threshold.toFixed(2)}: ${matrix.fp} false positives above it, ${matrix.fn} missed AI-generated texts below it.`}>
             <style>
               {`
                 svg {
@@ -126,7 +132,11 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
               <clipPath id={`${uid}-fn`}><rect x={0} y={0} width={Math.max(0, tx)} height={HEIGHT} /></clipPath>
             </defs>
 
-            {/* Everything right of the line is PREDICTED phishing (a neutral wash: orange already means the class) */}
+            <text className="viz-axis-title" transform="rotate(-90)" x={-HEIGHT / 2} y={M.left - 40} textAnchor="middle">
+              {mode === 'share' ? "Percentage" : "Number"} of texts{mode === 'share' ? " within the class" : ""}
+            </text>
+
+            {/* Everything right of the line is PREDICTED AI-generated (a neutral wash: orange already means the class) */}
             <rect x={tx} y={M.top} width={Math.max(0, plotRight - tx)} height={HEIGHT - M.top - M.bottom}
               style={{ fill: 'var(--color-text)', opacity: 0.045 }} />
 
@@ -147,7 +157,7 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
               ))}
             </g>
             <text className="viz-axis-title" x={(M.left + plotRight) / 2} y={HEIGHT - 4} textAnchor="middle">
-              Model score (predicted probability of phishing)
+              Model score (predicted probability of AI-generation)
             </text>
 
             {/* Layer 1: all bars, faded. Layers 2 + 3: the ERRORS, clipped to their side of the line */}

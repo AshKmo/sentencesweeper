@@ -1,3 +1,6 @@
+// MetricTiles.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * MetricTiles – five stat tiles. Sometimes the best "chart" is just a number.
  *

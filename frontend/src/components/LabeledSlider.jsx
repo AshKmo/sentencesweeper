@@ -4,6 +4,7 @@ import {
   Slider
 } from "@mui/material";
 
+// a slider with an in-built label, based on the MUI slider
 export default function LabeledSlider({label, value, valueToText, step, min, max, onChange, ...props}) {
   return (
     <Box {...props}>

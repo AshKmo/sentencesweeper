@@ -22,7 +22,7 @@ DISABLE_ACCESS_CONTROL = False
 
 # Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
 REPO_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = str(REPO_DIR / "SentSweep.db")
+DB_PATH = os.environ.get("DB_PATH", str(REPO_DIR / "SentSweep.db"))
 
 # SentSweep.db tables (ss_users and ss_sweeps) are initialised
 def init_db():

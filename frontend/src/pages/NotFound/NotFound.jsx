@@ -4,6 +4,7 @@ import {
   Typography
 } from "@mui/material";
 
+// default page for 404 errors on the frontend
 export default function NotFoundPage() {
   return (
     <Typography>
