@@ -30,6 +30,7 @@ import { useTheme } from "@mui/material/styles";
 import { Chip, Grid, Paper, TextField, Typography, Stack, Box } from "@mui/material";
 import { Square as SquareIcon } from "@mui/icons-material";
 import LabeledSlider from "../LabeledSlider.jsx";
+import ExpandableTextBox from "../ExpandableTextBox.jsx";
 
 export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdChange }) {
   const theme = useTheme();
@@ -354,7 +355,7 @@ export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdCha
         </Stack>
       </div>
       <div className="d3ml-prediction">
-        <TextField
+        <ExpandableTextBox
           disabled
           value={example.text}
           sx={{width: 1}}

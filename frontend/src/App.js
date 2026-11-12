@@ -16,8 +16,8 @@ const ErrorFallbackPage = lazy(() => import(`./pages/ErrorFallbackPage/ErrorFall
 const HomePage = lazy(() => import(`./pages/HomePage/HomePage.jsx`));
 const AboutPage = lazy(() => import(`./pages/AboutPage/AboutPage.jsx`));
 const LoginPage = lazy(() => import(`./pages/LoginPage/LoginPage.jsx`));
-const SweepsPage = lazy(() => import(`./pages/Sweeps/SweepsPage.jsx`));
-const NotFoundPage = lazy(() => import(`./pages/NotFound/NotFound.jsx`));
+const SweepsPage = lazy(() => import(`./pages/SweepsPage/SweepsPage.jsx`));
+const NotFoundPage = lazy(() => import(`./pages/NotFoundPage/NotFound.jsx`));
 
 const PageTitleContext = createContext("SentenceSweeper");
 

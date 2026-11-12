@@ -2,6 +2,7 @@ import joblib
 import pandas as pd
 import math
 import json
+import threading
 
 from .add_features import add_features
 from .train_test_constants import FEATURE_COLS
@@ -9,7 +10,17 @@ from .train_test_constants import FEATURE_COLS
 MODEL_PATH = "sentencesweeper_model/production_model_data/"
 
 class MLPModel:
-    def __init__(self):
+    def __init__(self, model_bundle: dict, explainer_bundle: dict, metrics_bundle: dict):
+        # set up the model's properties so the backend can access them efficiently
+        self.model = model_bundle["pipeline"]
+        self.metadata = model_bundle["model_metadata"]
+        self.explainer = explainer_bundle["explainer"]
+        self.metrics = metrics_bundle["metrics"]
+        self.version = self.metadata["model_version"]
+
+    # load the model from a particular assets directory
+    @classmethod
+    def from_artefacts(cls, folder: Path = MODEL_PATH):
         # load the model when the MLPModel object is initialised
         model_bundle = joblib.load(MODEL_PATH + "mlp.pkl")
 
@@ -25,14 +36,7 @@ class MLPModel:
         if model_bundle["model_metadata"]["model_version"] != explainer_bundle["model_metadata"]["model_version"] or model_bundle["model_metadata"]["model_version"] != metrics_bundle["model_metadata"]["model_version"]:
             raise Exception("Model, explainer or metrics versions do not match")
 
-        # set up the model's properties so the backend can access them efficiently
-        self.model = model_bundle["pipeline"]
-        self.metadata = model_bundle["model_metadata"]
-        self.explainer = explainer_bundle["explainer"]
-        self.metrics = metrics_bundle["metrics"]
-        self.version = self.metadata["model_version"]
-
-        self.predict("This is a test prediction performed solely to ensure that the user doesn't experience initial startup time costs.")
+        return cls(model_bundle, explainer_bundle, metrics_bundle)
 
     def predict(self, text):
         # fill in a DataFrame to emulate a normal data entry whilst only providing values for the fields that could actually used to compute the features the model will use
@@ -44,7 +48,7 @@ class MLPModel:
 
         # compute the feature values in the same way as the training process
         frame = add_features(frame)
-    
+
         # add any missing feature columns, filter and rearrange the columns according to the training/testing process, and fill any missing token types with zeroes
         frame = pd.concat([pd.DataFrame(columns=FEATURE_COLS), frame])[FEATURE_COLS].fillna(0)
 
@@ -69,6 +73,23 @@ class MLPModel:
         explainer_data.loc[len(frame)] = explainer_results.values.tolist()
         results["explainer_values"] = explainer_data.to_dict(orient="list")
 
-        #print(results)
-
         return results
+
+    # single warm-up prediction to tank initial setup costs
+    def warm_up(self):
+        self.predict("This is a test prediction performed solely to ensure that the user doesn't experience initial startup time costs.")
+
+_model: MLPModel | None = None
+_lock = threading.Lock()
+
+def load_model():
+    global _model
+
+    # ensure _model is not modified by two threads simultaneously
+    with _lock:
+        if _model == None:
+            _model = MLPModel.from_artefacts(MODEL_PATH)
+        return _model
+
+def get_model():
+    return _model or load_model()

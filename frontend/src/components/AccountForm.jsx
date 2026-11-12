@@ -26,6 +26,8 @@ import { Login } from "@mui/icons-material";
 import { useState, useContext } from "react";
 import { APIContext, APIError } from "../hooks/apiContext";
 
+const DISABLE_VALIDATION = (process.env.DISABLE_VALIDATION ?? "false") == "true";
+
 // define the labels and validation rules for each field
 const FIELDS = {
   username: {
@@ -40,6 +42,18 @@ const FIELDS = {
         label: "Contains only letters, numbers and underscores",
         message: "Must contain only letters, numbers and underscores",
         test: (v) => /^\w+$/.test(v),
+      },
+    ],
+  },
+
+  // make an attacker work harder to discover valid usernames
+  usernameNonRevealing: {
+    initialValue: "",
+    validationRules: [
+      {
+        label: "Between 3 and 32 characters long",
+        message: "Must be 3 to 32 characters long",
+        test: (v) => 3 <= v.length && v.length <= 32,
       },
     ],
   },
@@ -98,8 +112,10 @@ export default function AccountForm({signupHandler, loginHandler, signUp}) {
 function SignUpForm({submitHandler}) {
   return (
     <RuleValidatorForm
-    fields={FIELDS}
-    submitHandler={values => submitHandler(values.username, values.email, values.password)}
+    fields={(({ username, email, password, confirmPassword }) => ({ username, email, password, confirmPassword }))(FIELDS)}
+    submitHandler={async values => {
+      return await submitHandler(values.username, values.email, values.password)
+    }}
     >
       <Stack spacing={3}>
         <RuleValidatorFormField
@@ -146,12 +162,14 @@ function SignUpForm({submitHandler}) {
 function LoginForm({submitHandler}) {
   return (
     <RuleValidatorForm
-      fields={(({ username, password }) => ({ username, password }))(FIELDS)}
-      submitHandler={values => submitHandler(values.username, values.password)}
+      fields={(({ usernameNonRevealing, password }) => ({ usernameNonRevealing, password }))(FIELDS)}
+      submitHandler={async values => {
+        return await submitHandler(values.usernameNonRevealing, values.password)
+      }}
     >
       <Stack spacing={3}>
         <RuleValidatorFormField
-          name="username"
+          name="usernameNonRevealing"
           label="Username"
           hint="Your username"
           required

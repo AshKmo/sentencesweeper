@@ -108,25 +108,29 @@ export function APIProvider({children}) {
                 throw new APIError(`Request took too long; waited ${timeout} ms`);
             }
 
-            console.error(error);
-
-            throw new APIError("Backend could not be reached; is it running?");
+            if (error.name === "NetworkError" || error.name === "TypeError") {
+                throw new APIError("Backend could not be reached; is it running?");
+            }
         }
 
         // we should usually be receiving a JSON response, but we will handle text data in case an error is ever thrown in that format
 
-        const isJSON = response.headers.get("content-type")?.includes("application/json")
+        const isJSON = response.headers.get("content-type")?.includes("application/json");
 
         // 204 statuses do not need data parsing; by definition they contain no content
         const stringData = response.status === 204 ? "" : await response.text();
         const data = response.status === 204 ? null : isJSON ? JSON.parse(stringData) : stringData;
 
         if (!response.ok) {
+            if (response.status === 500) {
+                throw new APIError("The server encountered a critical error. Please report this to the developers.");
+            }
+
             if (response.status === 401 && session && session.token === sessionRef.current.token) {
                 logout("your token has expired");
             }
 
-            throw new APIError(`Error from backend: ${stringData}`, response.status, isJSON ? data?.detail : data);
+            throw new APIError(`Error from the server: ${stringData}`, response.status, isJSON ? data?.detail : data);
         }
 
         return data;

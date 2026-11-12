@@ -22,7 +22,7 @@ import {
 
 import ThresholdExplorer from "../../components/ThresholdExplorer/ThresholdExplorer";
 import { APIError, useAPIContext } from "../../hooks/apiContext";
-import { useIsMobile } from "../../hooks/hooks";
+import { useIsMobile } from "../../hooks/isMobile";
 import LabeledSlider from "../../components/LabeledSlider";
 import ShapWaterfall from "../../components/ShapWaterfall/ShapWaterfall";
 import LoadingIndicator from "../../components/LoadingIndicator";

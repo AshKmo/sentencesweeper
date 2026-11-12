@@ -34,7 +34,7 @@ import { Outlet, NavLink } from "react-router-dom";
 import Logo from "../components/Logo";
 import { useAPIContext } from "../hooks/apiContext";
 
-import { useIsMobile } from "../hooks/hooks";
+import { useIsMobile } from "../hooks/isMobile";
 
 // small helper component to display the avatar in the top right and a dropdown menu for logging out
 function AvatarMenu() {

@@ -12,7 +12,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
-from sentencesweeper_model.model import MLPModel
+from sentencesweeper_model.model import MLPModel, load_model, get_model
 
 # --- Configuration & Security Constants ---
 SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
@@ -43,7 +43,7 @@ def init_db():
                 date TEXT NOT NULL,
                 score REAL NOT NULL,
                 text TEXT NOT NULL,
-                username TEXT NOT NULL UNIQUE
+                username TEXT NOT NULL
             )
         """)
     conn.commit()
@@ -52,6 +52,7 @@ def init_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
   init_db()
+  load_model()
   yield
 
 app = FastAPI(lifespan=lifespan)
@@ -63,10 +64,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# --- Initialise Model ---
-
-model = MLPModel()
 
 # --- Password and Database ---
 
@@ -154,6 +151,7 @@ class SweepItem(BaseModel):
     date: datetime
     text: str
     ai_confidence: float
+    username: str
 
 class SweepsResponse(BaseModel):
     sweeps: list[SweepItem]
@@ -165,6 +163,8 @@ class TestResultItem(BaseModel):
 
 class ModelMetricsResponse(BaseModel):
     test_results: List[TestResultItem]
+
+ModelDep = Annotated[MLPModel, Depends(get_model)]
 
 # --- Database & Authentication Helpers ---
 
@@ -285,14 +285,14 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     return Token(access_token=access_token, token_type="bearer")
 
 @app.post("/predict", response_model=PredictResponse, summary = "Predicted sweep", description = "Predict a sweep response")
-def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
+def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)], model: ModelDep):
     prediction = model.predict(payload.text)
 
     if current_user:
         if USE_SECURE_QUERY:
-           db.execute("INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
+           db.execute("INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, current_user.username))
         else:
-           db.execute(f"INSERT INTO ss_sweeps (date, score, text, username) VALUES (?, ?, ?, ?)", (datetime.now(timezone.utc).isoformat(), prediction["ai"], payload.text, prediction["ai_confidence"]))
+            db.execute(f"INSERT INTO ss_sweeps (date, score, text, username) VALUES ('{datetime.now(timezone.utc).isoformat()}', {prediction['ai']}, '{payload.text}', '{current_user.username}')")
 
         db.commit()
 
@@ -322,14 +322,14 @@ async def get_user_sweeps(
         )
 
     if USE_SECURE_QUERY:
-        rows = db.execute("SELECT sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
+        rows = db.execute("SELECT sweep_id, date, text, score AS ai_confidence, username FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC", (user_id,)).fetchall()
     else:
-        rows = db.execute(f"select sweep_id, date, text, score, username AS ai_confidence FROM ss_sweeps WHERE username = ? ORDER BY sweep_id DESC").fetchall()
+        rows = db.execute(f"select sweep_id, date, text, score AS ai_confidence, username FROM ss_sweeps WHERE username = '{user_id}' ORDER BY sweep_id DESC").fetchall()
 
     return {"sweeps": [dict(row) for row in rows]}
 
 @app.get("/modelmetrics", response_model=ModelMetricsResponse, summary = "Model metric function", description = "Performs the model metric function for graph drawing")
-def get_model_metrics():
+def get_model_metrics(model: ModelDep):
     metrics = model.metrics
     if isinstance(metrics, dict) and "test_results" in metrics:
         return metrics

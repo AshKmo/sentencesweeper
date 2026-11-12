@@ -28,6 +28,7 @@ import {
   ExpandLess as ExpandLessIcon
 } from "@mui/icons-material";
 import LoadingIndicator from "../../components/LoadingIndicator";
+import ExpandableTextBox from "../../components/ExpandableTextBox";
 
 // page for the list of sweeps that the user previously ran
 export default function SweepsPage() {
@@ -60,7 +61,7 @@ export default function SweepsPage() {
           {api.session ? (
             sweeps ?
             sweeps instanceof APIError ?
-            <Alert severity="error">Sweeps could not be retrieved. Reason: {sweeps}</Alert> : (
+            <Alert severity="error">Sweeps could not be retrieved. Reason: {sweeps.message}</Alert> : (
               sweeps.length ? (
               <TableContainer>
                 <Table aria-label="sweeps table">
@@ -81,6 +82,7 @@ export default function SweepsPage() {
                         </TableCell>
                         <TableCell>
                           <ExpandableTextBox
+                            disabled
                             value={sweep.text}
                             sx={{ width: 1 }}
                           />
@@ -100,32 +102,5 @@ export default function SweepsPage() {
         </CardContent>
       </Card>
     </Stack>
-  );
-}
-
-// an expandable box for showing the user's text entries
-function ExpandableTextBox({ ...rest }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <OutlinedInput
-      {...rest}
-
-      multiline={expanded}
-
-      endAdornment={
-        <InputAdornment position="end">
-          <IconButton
-            aria-label={expanded ? "Show less text" : "Show more text"}
-            onClick={() => setExpanded((expanded) => !expanded)}
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseUp={(e) => e.preventDefault()}
-            edge="end"
-          >
-            {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          </IconButton>
-        </InputAdornment>
-      }
-    />
   );
 }

@@ -20,9 +20,7 @@ import {
 } from './metrics.js';
 import { prefersReducedMotion } from '../../helpers/chart.js';
 import ScoreHistogram from './ScoreHistogram.jsx';
-import ConfusionMatrix from './ConfusionMatrix.jsx';
 import MetricTiles from './MetricTiles.jsx';
-import MetricCurve from './MetricCurve.jsx';
 import ThresholdTable from './ThresholdTable.jsx';
 import {
   Box,
@@ -111,18 +109,6 @@ export default function ThresholdExplorer({threshold, setThreshold, testSet}) {
       <MetricTiles metrics={metrics} baseline={BASELINE} />
 
       <ScoreHistogram rows={testSet} threshold={threshold} onThresholdChange={changeThreshold} mode={mode} matrix={matrix} />
-
-      {/* <div className="d3ml-linked-grid">
-        <ConfusionMatrix matrix={matrix} />
-        <MetricCurve points={CURVE} onPick={changeThreshold} title="ROC curve" xKey="fpr" yKey="tpr" curve={d3.curveLinear}
-          xLabel="False-positive rate" yLabel="True-positive rate" operating={operating}
-          reference={{ type: 'diagonal', label: 'random guess' }} summary={`AUC = ${AUC.toFixed(3)}`} />
-        <MetricCurve points={CURVE} onPick={changeThreshold} title="Precision–recall curve" xKey="tpr" yKey="precision" curve={d3.curveStepBefore}
-          xLabel="Recall" yLabel="Precision" operating={operating}
-          reference={{ type: 'horizontal', y: PREVALENCE, label: `no skill = ${Math.round(PREVALENCE * 100)}% AI-generated` }}
-          summary={`AP = ${AP.toFixed(3)}`} />
-      </div>
-      <p className="small muted m-0">Click a point on either curve to use its threshold.</p> */}
 
       <ThresholdTable threshold={threshold} testSet={testSet} />
     </Stack>
