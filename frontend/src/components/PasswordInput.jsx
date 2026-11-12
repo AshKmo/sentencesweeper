@@ -9,6 +9,7 @@ import {
   VisibilityOff as VisibilityOffIcon,
 } from "@mui/icons-material";
 
+// a reusable password input component with show/hide functionality
 export default function PasswordInput({ ...rest }) {
   const [shown, setShown] = useState(false);
 

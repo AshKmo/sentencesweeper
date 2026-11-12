@@ -1,3 +1,9 @@
+/*
+  AccountForm.jsx
+  Provides a SentenceSweeper-themed login/signup form with validation from RuleValidatorForm.jsx
+  This then accesses the API functions to request the backend to log the user in or create a new account
+*/
+
 import {
   Card,
   CardContent,

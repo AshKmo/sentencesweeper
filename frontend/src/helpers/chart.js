@@ -1,3 +1,6 @@
+// chart.js is a component from the Threshold Explorer and the Waterfall diagram from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8?module_item_id=5825494
+
 /**
  * chart.js – tiny helpers shared by the charts on this page.
  *

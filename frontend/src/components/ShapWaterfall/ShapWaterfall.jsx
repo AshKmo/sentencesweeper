@@ -1,3 +1,6 @@
+// This code is a modified variant of ShapWaterfall.jsx from the Week 8 React Showcase by Ricky Dong
+// https://swinburne.instructure.com/courses/77371/pages/week-8
+
 /**
  * ShapWaterfall – "why did the model say THIS URL is phishing?"
  *
@@ -116,7 +119,7 @@ export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdCha
   const M = {
     top: 26,
     right: width < 480 ? 42 : 52,
-    bottom: 30,
+    bottom: 35,
     left: Math.min(Math.ceil(labelWidth) + 16, Math.round(width / 2)),
   };
   const height = M.top + rows.length * ROW + M.bottom;
@@ -420,6 +423,10 @@ export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdCha
               `}
             </style>
             <g ref={gRef} fill="transparent" />
+
+            <text className="viz-axis-title" x={(width + M.left) / 2} y={height - 4} textAnchor="middle">
+              Percentage contribution to the final score
+            </text>
           </svg>
         )}
         {hover && (

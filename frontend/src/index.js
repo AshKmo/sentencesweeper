@@ -20,7 +20,9 @@ root.render(
     <BrowserRouter>
       <ThemeProvider theme={theme}>
         <CssBaseline />
+        {/* SnackbarProvider for showing Snackbars using a context */}
         <SnackbarProvider>
+          {/* APIProvider for encapsulating authentication and API requests */}
           <APIProvider>
             <App />
           </APIProvider>

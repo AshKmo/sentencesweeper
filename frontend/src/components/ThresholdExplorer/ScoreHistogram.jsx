@@ -31,7 +31,7 @@ import {
 
 const BINS = 40;
 const HEIGHT = 400;
-const M = { top: 34, right: 12, bottom: 40, left: 46 };
+const M = { top: 34, right: 12, bottom: 40, left: 56 };
 
 const CLASSES = [
   { label: 0, name: 'Human-authored', color: 'primary' },
@@ -131,6 +131,10 @@ export default function ScoreHistogram({ rows, threshold, onThresholdChange, mod
               <clipPath id={`${uid}-fp`}><rect x={tx} y={0} width={Math.max(0, width - tx)} height={HEIGHT} /></clipPath>
               <clipPath id={`${uid}-fn`}><rect x={0} y={0} width={Math.max(0, tx)} height={HEIGHT} /></clipPath>
             </defs>
+
+            <text className="viz-axis-title" transform="rotate(-90)" x={-HEIGHT / 2} y={M.left - 40} textAnchor="middle">
+              {mode === 'share' ? "Percentage" : "Number"} of texts{mode === 'share' ? " within the class" : ""}
+            </text>
 
             {/* Everything right of the line is PREDICTED AI-generated (a neutral wash: orange already means the class) */}
             <rect x={tx} y={M.top} width={Math.max(0, plotRight - tx)} height={HEIGHT - M.top - M.bottom}

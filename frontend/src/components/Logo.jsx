@@ -31,6 +31,7 @@ import {
 } from "@mui/icons-material";
 import { Link as RouterLink } from "react-router-dom";
 
+// a reusable logo component showing the title "SentenceSweeper" and our custom logo iamge
 export default function Logo({isMobile}) {
   return (
     <Stack direction="row">

@@ -20,7 +20,7 @@ import {
   IconButton,
   Link
 } from "@mui/material";
-import { useAPIContext } from "../../hooks/apiContext";
+import { APIError, useAPIContext } from "../../hooks/apiContext";
 import { useState, useEffect } from "react";
 
 import {
@@ -39,7 +39,11 @@ export default function SweepsPage() {
     (async () => {
       try {
         if (api.session) {
-          setSweeps(await api.getSweeps());
+          try {
+            setSweeps(await api.getSweeps());
+          } catch (error) {
+            setSweeps(error);
+          }
         }
       } catch (e) {
         console.error(e);
@@ -54,7 +58,9 @@ export default function SweepsPage() {
       <Card>
         <CardContent>
           {api.session ? (
-            sweeps ? (
+            sweeps ?
+            sweeps instanceof APIError ?
+            <Alert severity="error">Sweeps could not be retrieved. Reason: {sweeps}</Alert> : (
               sweeps.length ? (
               <TableContainer>
                 <Table aria-label="sweeps table">

@@ -1,3 +1,8 @@
+/*
+  Layout.jsx
+  This file provides a template for each page in the application and provides the app bar, the sidebar and restrictions on the content itself
+*/
+
 import { useState, useId, useRef } from "react";
 import {
   AppBar,
@@ -175,6 +180,7 @@ export function Sidebar({
         [HomeIcon, "Home", "/"],
         [InfoIcon, "About", "/about"],
 
+        // if the user is logged in, show the "My Sweeps" button, or else show the "Login" button
         ...(api.session ? [
           [ManageSearchIcon, "My Sweeps", "/sweeps"]
         ] : [
