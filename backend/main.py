@@ -236,11 +236,11 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
 
 # --- Routes / API Endpoint ---
 
-@app.get("/")
+@app.get("/", summary = "Introductory route", description = "Route with an introductory message")
 async def root():
     return {"message": "Welcome to the SentenceSweeper API"}
 
-@app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT)
+@app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
   use_secure_query = True
 
@@ -269,7 +269,7 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@app.post("/token")
+@app.post("/token", summary = "Access token", description = "Create / Login for an access token")
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
     user = authenticate_user(db, form_data.username, form_data.password)
     if not user:
@@ -284,7 +284,7 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     )
     return Token(access_token=access_token, token_type="bearer")
 
-@app.post("/predict", response_model=PredictResponse)
+@app.post("/predict", response_model=PredictResponse, summary = "Predicted sweep", description = "Predict a sweep response")
 def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     prediction = model.predict(payload.text)
     use_secure_query = True
@@ -304,7 +304,7 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
         explainer_values=prediction["explainer_values"],
     )
 
-@app.get("/sweeps/{user_id}", response_model=SweepsResponse)
+@app.get("/sweeps/{user_id}", response_model=SweepsResponse, summary = "Get a sweep", description = "Get a sweep that is stored in a user's account")
 async def get_user_sweeps(
     user_id: str,
     current_user: Annotated[User, Depends(get_current_user)],
@@ -331,7 +331,7 @@ async def get_user_sweeps(
 
     return {"sweeps": [dict(row) for row in rows]}
 
-@app.get("/modelmetrics", response_model=ModelMetricsResponse)
+@app.get("/modelmetrics", response_model=ModelMetricsResponse, summary = "Model metric function", description = "Performs the model metric function for graph drawing")
 def get_model_metrics():
     metrics = model.metrics
     if isinstance(metrics, dict) and "test_results" in metrics:
