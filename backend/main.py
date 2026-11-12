@@ -168,7 +168,7 @@ class ModelMetricsResponse(BaseModel):
 
 # Gets a user from the database
 def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
-  use_secure_query = True
+  use_secure_query = False
   
   if use_secure_query:
     row = db.execute(
@@ -242,7 +242,7 @@ async def root():
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
-  use_secure_query = True
+  use_secure_query = False
 
   if use_secure_query:
     existing = db.execute("SELECT 1 FROM ss_users WHERE username = ?", (payload.username,)).fetchone()
@@ -287,7 +287,7 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
 @app.post("/predict", response_model=PredictResponse, summary = "Predicted sweep", description = "Predict a sweep response")
 def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)]):
     prediction = model.predict(payload.text)
-    use_secure_query = True
+    use_secure_query = False
 
     if current_user:
         if use_secure_query:
@@ -322,7 +322,7 @@ async def get_user_sweeps(
             detail="You do not have permission to view these sweeps.",
         )
 
-    use_secure_query = True
+    use_secure_query = False
 
     if use_secure_query:
         rows = db.execute("SELECT sweep_id, date, text, score AS ai_confidence FROM ss_sweeps ORDER BY sweep_id DESC").fetchall()

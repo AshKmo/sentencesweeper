@@ -36,3 +36,11 @@ def predict(client, text, token = None):
   )
 
   return r.json()
+
+def get_sweeps(client, token, username):
+  r = client.get(
+    f"/sweeps/{username}",
+    headers={
+      **({"Authorization": f"Bearer {token}"} if token != None else {})
+    }
+  )
