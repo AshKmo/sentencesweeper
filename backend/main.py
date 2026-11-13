@@ -28,6 +28,9 @@ UNEXPECTED_ERROR_MESSAGE = {"detail": "Something went wrong on the server."}
 REPO_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = os.environ.get("DB_PATH", str(REPO_DIR / "SentSweep.db"))
 
+USERNAME_MAX_LENGTH = 32
+PASSWORD_MAX_LENGTH = 50
+
 # SentSweep.db tables (ss_users and ss_sweeps) are initialised
 def init_db():
   with sqlite3.connect(DB_PATH) as conn:
@@ -128,7 +131,7 @@ class CreateUserRequest(BaseModel):
   username: str = Field(
       ...,
       min_length=3,
-      max_length=32,
+      max_length=USERNAME_MAX_LENGTH,
       pattern=r"^[a-zA-Z0-9_]+$",
   )
   email: str = Field(
@@ -140,7 +143,7 @@ class CreateUserRequest(BaseModel):
   password: str = Field(
       ...,
       min_length=6,
-      max_length=50,
+      max_length=PASSWORD_MAX_LENGTH,
   )
 
 # Predict Request and Response
@@ -200,7 +203,7 @@ def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
 
 # Authenticates the user
 def authenticate_user(db: sqlite3.Connection, username: str, password: str):
-    user = get_user(db, username)
+    user = get_user(db, username) if username else None
     if not user:
         verify_password(password, DUMMY_HASH)
         return False
@@ -284,7 +287,13 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
 
 @app.post("/token", summary = "Access token", description = "Create / Login for an access token")
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
-    user = authenticate_user(db, form_data.username, form_data.password)
+    # throw away the username if it is too long
+    username_too_long = len(form_data.username) > USERNAME_MAX_LENGTH
+
+    # throw away the password if it is too long
+    password_too_long = len(form_data.password) > PASSWORD_MAX_LENGTH
+
+    user = authenticate_user(db, "" if username_too_long else form_data.username, "" if password_too_long else form_data.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
