@@ -481,7 +481,7 @@ def get_model_metrics(model: ModelDep):
     return ModelMetricsResponse(test_results = metrics)
 
 # test the backend's ability to handle unexpected failures using the error handler above
-@app.get("/fail", status_code=status.HTTP_204_NO_CONTENT, summary = "Cause a failure on the backend", description = "This endpoint takes no parameters but will always fail")
+@app.get("/fail", status_code=status.HTTP_204_NO_CONTENT, summary = "Cause a failure on the backend", description = "This endpoint takes no parameters but will always fail. This is useful for testing the backend's default error handling.")
 def deliberate_fail():
     {}["this doesn't exist in the dictionary"]
     return Response(status_code=status.HTTP_204_NO_CONTENT)
