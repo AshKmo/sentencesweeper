@@ -10,6 +10,7 @@ from fastapi import FastAPI, Depends, HTTPException, Response, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
@@ -74,7 +75,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Unexpected Error Handling --- #
+# --- Unexpected Error Handling ---
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    cleaned_errors = []
+    for error in exc.errors():
+        # Copy the error dict and remove the echoed input payload
+        err_copy = error.copy()
+        err_copy.pop("input", None)
+        cleaned_errors.append(err_copy)
+
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": cleaned_errors},
+    )
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, exception: Exception) -> JSONResponse:
