@@ -52,3 +52,13 @@ def test_email_too_long(client):
   result, status = create_user(client, "eve", "eve" * 200 + "@gmail.com", "eve123")
 
   assert status == 422
+
+def test_sweep_normal_length(client):
+  result, status = predict(client, "word " * 50)
+
+  assert status == 200
+
+def test_sweep_too_long(client):
+  result, status = predict(client, "word " * 2000)
+
+  assert status == 422
