@@ -240,6 +240,14 @@ export function APIProvider({children}) {
         return response;
     }
 
+    // function to trigger a deliberate failure on the backend
+    async function fail() {
+        return await (await apiRequest(`/fail`, {
+            method: "GET",
+            authenticate: false
+        })).text();
+    }
+
     // pass all the component-facing functions down to the children without needing to prop-drill
     const contextValues = {
         apiRequest,
@@ -249,7 +257,8 @@ export function APIProvider({children}) {
         predict,
         getSweeps,
         getModelMetrics,
-        session
+        session,
+        fail
     };
     return <APIContext value={contextValues}>{children}</APIContext>
 }

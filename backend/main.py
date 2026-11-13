@@ -6,9 +6,10 @@ from typing import Annotated, Dict, List, Optional
 from pathlib import Path
 
 import jwt
-from fastapi import FastAPI, Depends, HTTPException, Response, status
+from fastapi import FastAPI, Depends, HTTPException, Response, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.responses import JSONResponse
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
@@ -21,9 +22,14 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 USE_SECURE_QUERY = os.getenv("USE_SECURE_QUERY", "True").lower() == "true"
 DISABLE_ACCESS_CONTROL = os.getenv("DISABLE_ACCESS_CONTROL", "False").lower() == "true"
 
+UNEXPECTED_ERROR_MESSAGE = {"detail": "Something went wrong on the server."}
+
 # Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
 REPO_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = os.environ.get("DB_PATH", str(REPO_DIR / "SentSweep.db"))
+
+USERNAME_MAX_LENGTH = 32
+PASSWORD_MAX_LENGTH = 50
 
 # SentSweep.db tables (ss_users and ss_sweeps) are initialised
 def init_db():
@@ -52,7 +58,10 @@ def init_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
   init_db()
-  load_model()
+
+  model = load_model()
+  model.warm_up()
+
   yield
 
 app = FastAPI(lifespan=lifespan)
@@ -64,6 +73,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# --- Unexpected Error Handling --- #
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exception: Exception) -> JSONResponse:
+    # If an unhandled exception occurs in the endpoint logic, return a friendly error message in a consistent format that the frontend can handle
+    return JSONResponse(status_code=500, content=UNEXPECTED_ERROR_MESSAGE)
 
 # --- Password and Database ---
 
@@ -115,7 +131,7 @@ class CreateUserRequest(BaseModel):
   username: str = Field(
       ...,
       min_length=3,
-      max_length=32,
+      max_length=USERNAME_MAX_LENGTH,
       pattern=r"^[a-zA-Z0-9_]+$",
   )
   email: str = Field(
@@ -127,7 +143,7 @@ class CreateUserRequest(BaseModel):
   password: str = Field(
       ...,
       min_length=6,
-      max_length=50,
+      max_length=PASSWORD_MAX_LENGTH,
   )
 
 # Predict Request and Response
@@ -187,7 +203,7 @@ def get_user(db: sqlite3.Connection, username: str) -> Optional[UserInDB]:
 
 # Authenticates the user
 def authenticate_user(db: sqlite3.Connection, username: str, password: str):
-    user = get_user(db, username)
+    user = get_user(db, username) if username else None
     if not user:
         verify_password(password, DUMMY_HASH)
         return False
@@ -271,7 +287,13 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
 
 @app.post("/token", summary = "Access token", description = "Create / Login for an access token")
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
-    user = authenticate_user(db, form_data.username, form_data.password)
+    # throw away the username if it is too long
+    username_too_long = len(form_data.username) > USERNAME_MAX_LENGTH
+
+    # throw away the password if it is too long
+    password_too_long = len(form_data.password) > PASSWORD_MAX_LENGTH
+
+    user = authenticate_user(db, "" if username_too_long else form_data.username, "" if password_too_long else form_data.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -333,7 +355,13 @@ def get_model_metrics(model: ModelDep):
     metrics = model.metrics
     if isinstance(metrics, dict) and "test_results" in metrics:
         return metrics
-    return {"test_results": metrics}
+    return ModelMetricsResponse(test_results = metrics)
+
+# test the backend's ability to handle unexpected failures using the error handler above
+@app.get("/fail", status_code=status.HTTP_204_NO_CONTENT, summary = "Cause a failure on the backend", description = "This endpoint takes no parameters but will always fail")
+def deliberate_fail():
+    {}["this doesn't exist in the dictionary"]
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 if __name__ == "__main__":
     import uvicorn

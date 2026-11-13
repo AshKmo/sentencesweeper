@@ -8,10 +8,15 @@ import {
     Box
 } from "@mui/material";
 import { useState } from "react";
+import { useAPIContext } from '../../hooks/apiContext';
 
 // a simple "About" page showing a brief overview of the website
 export default function AboutPage() {
     const [crash, setCrash] = useState(false);
+
+    const [failResult, setFailResult] = useState(null);
+
+    const api = useAPIContext();
 
     return (
         <Stack>
