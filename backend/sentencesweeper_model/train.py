@@ -11,7 +11,7 @@ from hashlib import sha256
 
 from .train_test_constants import FEATURE_COLS
 from .add_features import add_features
-from .construct_model_pipelines import construct_model_pipelines
+from .construct_model_pipeline import construct_model_pipeline
 
 RANDOM_STATE = 18
 
@@ -21,7 +21,7 @@ TEST_SIZE = 2000
 print("==== Reading data file ====")
 
 # read the cleaned data from its JSONL file
-cleaned = pd.read_json("sentencesweeper_model/cleaned_datasets/cleaned_dataset.json.zip")
+cleaned = pd.read_json("sentencesweeper_model/cleaned_datasets/cleaned_dataset.json.zip") #.sample(n=100, random_state=42)
 
 # reduce the sample size during testing of the training script
 #cleaned = cleaned.sample(n=100, random_state=RANDOM_STATE)
@@ -56,69 +56,73 @@ def pipeline_config(pipeline) -> str:
     )
 
 # train the models on this dataset
-for name, pipe in construct_model_pipelines():
-    print(f"Training {name}...")
+name, pipe = construct_model_pipeline()
 
-    X_train_features = X_train[FEATURE_COLS]
-    X_test_features = X_test[FEATURE_COLS]
+print(f"Training {name}...")
 
-    pipe.fit(X_train_features, y_train)
+X_train_features = X_train[FEATURE_COLS]
+X_test_features = X_test[FEATURE_COLS]
 
-    explainer = Explainer(pipe.predict_proba, X_train_features)
-    with open(f"sentencesweeper_model/production_model_data/{name}-explainer.pkl", "wb") as f:
-        explainer.save(f)
+pipe.fit(X_train_features, y_train)
 
-    test_results = pd.DataFrame()
-    test_results["label"] = y_test
-    test_results["prob_ai"] = pipe.predict_proba(X_test_features)[..., 1]
+explainer = Explainer(pipe.predict_proba, X_train_features)
+with open(f"sentencesweeper_model/production_model_data/{name}-explainer.pkl", "wb") as f:
+    explainer.save(f)
 
-    trained_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+y_test_pred = pipe.predict_proba(X_test_features)[..., 1]
 
-    # when testing the consistency of the fingerprint, pretend the time of training is the same
-    #trained_at = "2026-11-10T05:21:59+00:00"
+test_results = X_test.copy()
+test_results["prob_ai"] = y_test_pred
 
-    model_details = {
-        "trained_at": trained_at,
-        "algorithm": " -> ".join([type(step[1]).__name__ for step in pipe.steps]),
-        "pipeline_config": pipeline_config(pipe),
-        "sklearn_version": sklearn.__version__,
-        "feature_values": FEATURE_COLS,
-        "data_hash": int(pd.util.hash_pandas_object(cleaned).sum()),
-        "random_state": RANDOM_STATE
+test_results.to_json("sentencesweeper_model/test_results/test_results.json")
+
+trained_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+# when testing the consistency of the fingerprint, pretend the time of training is the same
+#trained_at = "2026-11-10T05:21:59+00:00"
+
+model_details = {
+    "trained_at": trained_at,
+    "algorithm": " -> ".join([type(step[1]).__name__ for step in pipe.steps]),
+    "pipeline_config": pipeline_config(pipe),
+    "sklearn_version": sklearn.__version__,
+    "feature_values": FEATURE_COLS,
+    "data_hash": int(pd.util.hash_pandas_object(cleaned).sum()),
+    "random_state": RANDOM_STATE
+}
+
+# obtain a truncated hash of the model's details so that we can have a unique version based on the model parameters, etc.
+details_fingerprint = sha256(json.dumps(model_details, sort_keys=True).encode()).hexdigest()[:8]
+
+# create a version string from the model name, its time of training, and the details fingerprint
+model_version = f"sentencesweeper-{name}-{trained_at}-{details_fingerprint}"
+
+model_metadata = {
+    "model_version": model_version
+}
+model_metadata.update(model_details)
+
+print(model_metadata)
+
+model_bundle = {
+    "model_metadata": model_metadata,
+    "pipeline": pipe
+}
+
+_replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}.pkl"), lambda path : joblib.dump(model_bundle, path))
+
+explainer_bundle = {
+    "model_metadata": model_metadata,
+    "explainer": explainer
+}
+
+_replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}-explainer.pkl"), lambda path : joblib.dump(explainer_bundle, path))
+
+metrics_bundle = {
+    "model_metadata": model_metadata,
+    "metrics": {
+        "test_results": test_results[["label", "prob_ai"]].to_dict(orient="records")
     }
+}
 
-    # obtain a truncated hash of the model's details so that we can have a unique version based on the model parameters, etc.
-    details_fingerprint = sha256(json.dumps(model_details, sort_keys=True).encode()).hexdigest()[:8]
-
-    # create a version string from the model name, its time of training, and the details fingerprint
-    model_version = f"sentencesweeper-{name}-{trained_at}-{details_fingerprint}"
-
-    model_metadata = {
-        "model_version": model_version
-    }
-    model_metadata.update(model_details)
-
-    print(model_metadata)
-
-    model_bundle = {
-        "model_metadata": model_metadata,
-        "pipeline": pipe
-    }
-
-    _replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}.pkl"), lambda path : joblib.dump(model_bundle, path))
-
-    explainer_bundle = {
-        "model_metadata": model_metadata,
-        "explainer": explainer
-    }
-
-    _replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}-explainer.pkl"), lambda path : joblib.dump(explainer_bundle, path))
-
-    metrics_bundle = {
-        "model_metadata": model_metadata,
-        "metrics": {
-            "test_results": test_results.to_dict(orient="records")
-        }
-    }
-
-    _replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}-metrics.json"), lambda path : path.write_text(json.dumps(metrics_bundle)))
+_replace_atomically(Path(f"sentencesweeper_model/production_model_data/{name}-metrics.json"), lambda path : path.write_text(json.dumps(metrics_bundle)))
