@@ -357,7 +357,7 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
 
 # --- Routes / API Endpoint ---
 
-@app.get("/", summary = "Introductory route", description = "Route with an introductory message")
+@app.get("/", response_model=IntroductoryRouteResponse, summary = "Introductory route", description = "Route with an introductory message")
 async def root():
     return IntroductoryRouteResponse("Welcome to the SentenceSweeper API")
 
