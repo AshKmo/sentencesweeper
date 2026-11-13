@@ -6,9 +6,10 @@ from typing import Annotated, Dict, List, Optional
 from pathlib import Path
 
 import jwt
-from fastapi import FastAPI, Depends, HTTPException, Response, status
+from fastapi import FastAPI, Depends, HTTPException, Response, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.responses import JSONResponse
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
@@ -20,6 +21,8 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 USE_SECURE_QUERY = os.getenv("USE_SECURE_QUERY", "True").lower() == "true"
 DISABLE_ACCESS_CONTROL = os.getenv("DISABLE_ACCESS_CONTROL", "False").lower() == "true"
+
+UNEXPECTED_ERROR_MESSAGE = {"detail": "Something went wrong on the server."}
 
 # Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -52,7 +55,10 @@ def init_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
   init_db()
-  load_model()
+
+  model = load_model()
+  model.warm_up()
+
   yield
 
 app = FastAPI(lifespan=lifespan)
@@ -64,6 +70,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# --- Unexpected Error Handling --- #
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exception: Exception) -> JSONResponse:
+    # If an unhandled exception occurs in the endpoint logic, return a friendly error message in a consistent format that the frontend can handle
+    return JSONResponse(status_code=500, content=UNEXPECTED_ERROR_MESSAGE)
 
 # --- Password and Database ---
 
@@ -333,7 +346,13 @@ def get_model_metrics(model: ModelDep):
     metrics = model.metrics
     if isinstance(metrics, dict) and "test_results" in metrics:
         return metrics
-    return {"test_results": metrics}
+    return ModelMetricsResponse(test_results = metrics)
+
+# test the backend's ability to handle unexpected failures using the error handler above
+@app.get("/fail", status_code=status.HTTP_204_NO_CONTENT, summary = "Cause a failure on the backend", description = "This endpoint takes no parameters but will always fail")
+def deliberate_fail():
+    {}["this doesn't exist in the dictionary"]
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 if __name__ == "__main__":
     import uvicorn
