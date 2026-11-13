@@ -20,6 +20,7 @@ import {
   MenuItem,
   Stack,
   Divider,
+  useTheme,
 } from "@mui/material";
 import {
   Menu as MenuIcon,
@@ -96,8 +97,10 @@ function AvatarMenu() {
   );
 }
 
-function TextAvatar({ ...props }) {
-  return <Avatar {...props} />;
+function TextAvatar({ sx, ...props }) {
+  const theme = useTheme();
+
+  return <Avatar {...props} sx={{ backgroundColor: theme.palette.primary.main, ...sx }} />;
 }
 
 // the main layout for the entire site
