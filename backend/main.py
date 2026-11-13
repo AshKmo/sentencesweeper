@@ -471,7 +471,7 @@ async def get_user_sweeps(
 
     return {"sweeps": [dict(row) for row in rows]}
 
-@app.get("/modelmetrics", response_model=ModelMetricsResponse, summary = "Model metric function", description = "Performs the model metric function for graph drawing")
+@app.get("/modelmetrics", response_model=ModelMetricsResponse, summary = "Model metrics and performance", description = "Returns results from a random test split on 2,000 entries to show the model's performance results in the threshold explorer chart")
 def get_model_metrics(model: ModelDep):
     metrics = model.metrics
     if isinstance(metrics, dict) and "test_results" in metrics:
