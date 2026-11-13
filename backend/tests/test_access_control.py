@@ -10,9 +10,10 @@ def client(tmp_path, monkeypatch):
     yield c
 
 def test_access_control(client):
-  INJECTION_USERNAME = "' or '' = '"
-
   texts = [
     "example " * 20,
     "test " * 20,
   ]
+
+  create_user(client, "matt", "matt@gmail.com", "matt123")
+  get_user(client, "matt")

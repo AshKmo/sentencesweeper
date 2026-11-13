@@ -48,3 +48,12 @@ def get_sweeps(client, username, token):
   )
 
   return r.json(), r.status_code
+
+def get_user(client, username):
+  row = client.execute(
+      f"SELECT user_id, username, email, password FROM ss_users WHERE username = '{username}'"
+  ).fetchone()
+
+  if row:
+    return "User has been selected"
+  return None
