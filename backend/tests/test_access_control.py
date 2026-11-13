@@ -1,9 +1,16 @@
 import pytest
 from client_helpers import *
 
+DISABLE_SECURITY = False
+
 @pytest.fixture(scope="module")
-def client(tmp_path_factory):
+def client(tmp_path_factory, monkeypatch):
   db_file = tmp_path_factory.mktemp("data") / "TempSentSweep.db"
+
+  if DISABLE_SECURITY:
+      monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
+      monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
+
   import os
   os.environ["DB_PATH"] = str(db_file)
   import main
