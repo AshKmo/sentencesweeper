@@ -458,7 +458,7 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
    },
 
    401: {
-      "Could not validate credentials"
+      "detail": "Could not validate credentials"
    }
 })
 async def get_user_sweeps(
