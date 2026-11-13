@@ -1,14 +1,17 @@
 import pytest
 from client_helpers import *
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-  monkeypatch.setenv("DB_PATH", str(tmp_path / "TempSentSweep.db"))
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+  db_file = tmp_path_factory.mktemp("data") / "TempSentSweep.db"
+  import os
+  os.environ["DB_PATH"] = str(db_file)
   import main
   from fastapi.testclient import TestClient
   with TestClient(main.app) as c:
     yield c
 
+@pytest.fixture(scope="module")
 def setup_users(client):
   texts = [
     "ryan secret sweep " * 10,
@@ -53,7 +56,13 @@ def test_unauthenticated_access(client, setup_users):
   response, status = get_sweeps(client, "ryan", token="invalid_or_empty_token")
   assert status == 401
 
-def test_unauthenticated_predict(client):
-  # Trying to submit a prediction without logging in
-  response = client.post("/predict", json={"text": "unauthorized text " * 10})
-  assert response.status_code == 401
+def test_unauthenticated_predict(client, setup_users):
+  guest_text = "guest unauthorized text " * 10
+  response = client.post("/predict", json={"text": guest_text})
+  assert response.status_code == 200
+
+  # Verify the guest prediction was not saved to Ryan's account
+  sweeps_resp, status = get_sweeps(client, "ryan", setup_users["ryan_token"])
+  assert status == 200
+  saved_texts = [s["text"] for s in sweeps_resp["sweeps"]]
+  assert guest_text not in saved_texts
