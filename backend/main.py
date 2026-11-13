@@ -274,14 +274,16 @@ class ModelMetricsResponse(BaseModel):
     model_config = {
         "json_schema_extra": {
             "examples": [
-                {
-                    "label": 1,
-                    "prob_ai": 0.95
-                },
-                {
-                    "label": 0,
-                    "prob_ai": 0.42
-                }
+                [
+                    {
+                        "label": 1,
+                        "prob_ai": 0.95
+                    },
+                    {
+                        "label": 0,
+                        "prob_ai": 0.42
+                    }
+                ]
             ]
         }
     }
