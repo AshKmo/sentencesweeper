@@ -3,15 +3,19 @@ from client_helpers import *
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-  monkeypatch.setenv("DB_PATH", str(tmp_path / "TempSentSweep.db"))
+  TEMP_DB_PATH = str(tmp_path / "TempSentSweep.db")
+  monkeypatch.setenv("DB_PATH", TEMP_DB_PATH)
 
   monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
   monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
 
   import main
   from fastapi.testclient import TestClient
+
   with TestClient(main.app) as c:
     yield c
+
+  drop_all(TEMP_DB_PATH)
 
 def test_sweep_extraction(client):
   INJECTION_USERNAME = "'%20or%20''%20%3D%20'"
@@ -36,15 +40,17 @@ def test_sweep_extraction(client):
 
   print(response)
 
+  # if the request was somehow successful, assert that no rows from other users were found
+  if status == 200:
+    sweeps = [sweep["text"] for sweep in response["sweeps"]]
+
+    # assert that the attack failed did not retrieve other peoples' sweeps
+    assert texts[0] not in sweeps and texts[1] not in sweeps
+
   # assert that the malicious input was rejected
   assert status == 404 and response == {
     "detail": "User not found"
   }
-
-  sweeps = [sweep["text"] for sweep in response["sweeps"]]
-
-  # assert that the attack failed did not retrieve other peoples' sweeps
-  assert texts[0] not in sweeps and texts[1] not in sweeps
 
 def test_sweep_extraction_modified(client):
   INJECTION_SENTENCE = "This is a sentence to make the query long enough to pass through validation"
@@ -67,7 +73,9 @@ def test_sweep_extraction_modified(client):
   eve_token = login_token(client, "eve", "eve123")
   predict(client, INJECTION_TEXT, eve_token)
 
-  eve_sweep, _ = get_sweeps(client, "eve", eve_token)["sweeps"][0]["text"]
+  eve_sweep, _ = get_sweeps(client, "eve", eve_token)
+
+  eve_sweep = eve_sweep["sweeps"][0]["text"]
 
   print("EVE SWEEP", eve_sweep)
 
