@@ -1,10 +1,3 @@
-import os
-from pwdlib import PasswordHash
-
-password_hash = PasswordHash.recommended()
-DUMMY_HASH = password_hash.hash("dummypassword")
-SECRET_KEY = os.environ.get("SECRET_KEY", "dummy-secret-key-do-not-use")
-
 def create_user(client, username, email, password):
   r = client.post(
     "/createuser",
@@ -18,26 +11,14 @@ def create_user(client, username, email, password):
   assert r.status_code == 204
   assert r.content == b''
 
-def verify_password(plain_password, hashed_password):
-    return password_hash.verify(plain_password, hashed_password)
-
 def get_user(client, username):
-  row = client.execute(
+  r = client.execute(
       f"SELECT user_id, username, email, password FROM ss_users WHERE username = '{username}'"
   ).fetchone()
 
-  if row:
+  if r:
     return "User has been selected"
-  return None
-
-def authenticate_user(client, username, password):
-    user = get_user(client, username) if username else None
-    if not user:
-        verify_password(password, DUMMY_HASH)
-        return False
-    if not verify_password(password, user.password):
-        return False
-    return user
+  return r.json()
 
 def login_token(client, username, password):
   r = client.post(

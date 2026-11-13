@@ -10,7 +10,17 @@ def client(tmp_path, monkeypatch):
     yield c
 
 def test_access_control(client):
+  INJECTION_USERNAME = "' or '' = '"
   create_user(client, "matt", "matt@gmail.com", "matt123")
-  matt_user = get_user(client, "matt")
+  matt_token = login_token(client, "matt", "matt123")
 
-  print("USER REGISTERED", matt_user)
+  response, status = get_user(client, INJECTION_USERNAME, matt_token)
+
+  print(response)
+
+  assert status == 404 and response == {
+    "detail": "User not found"
+  }
+
+  # assert that the user actually logged in
+  assert response
