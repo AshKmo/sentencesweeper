@@ -48,9 +48,7 @@ def predict(client, text, token = None):
     }
   )
 
-  assert r.status_code == 200
-
-  return r.json()
+  return r.json(), r.status_code
 
 def get_sweeps(client, username, token):
   r = client.get(

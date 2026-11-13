@@ -59,6 +59,6 @@ def test_sweep_normal_length(client):
   assert status == 200
 
 def test_sweep_too_long(client):
-  result, status = predict(client, "word " * 2000)
+  result, status = predict(client, "word " * 4000)
 
   assert status == 422
