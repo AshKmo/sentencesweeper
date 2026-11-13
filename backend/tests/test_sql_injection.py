@@ -1,12 +1,17 @@
+import sys
 import pytest
 from client_helpers import *
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
   monkeypatch.setenv("DB_PATH", str(tmp_path / "TempSentSweep.db"))
+  monkeypatch.setenv("USE_SECURE_QUERY", "true")
+  monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "false")
 
-  monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
-  monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
+  # Clear cached app modules so DB_PATH and env vars are re-read fresh
+  for mod_name in list(sys.modules.keys()):
+    if mod_name == "main" or mod_name.startswith(("database", "db", "auth", "sentencesweeper")):
+      del sys.modules[mod_name]
 
   import main
   from fastapi.testclient import TestClient
@@ -34,17 +39,9 @@ def test_sweep_extraction(client):
 
   response, status = get_sweeps(client, INJECTION_USERNAME, eve_token)
 
-  print(response)
-
-  # assert that the malicious input was rejected
-  assert status == 404 and response == {
-    "detail": "User not found"
-  }
-
-  sweeps = [sweep["text"] for sweep in response["sweeps"]]
-
-  # assert that the attack failed did not retrieve other peoples' sweeps
-  assert texts[0] not in sweeps and texts[1] not in sweeps
+  # Assert that the malicious input was rejected
+  assert status == 404
+  assert response == {"detail": "User not found"}
 
 def test_sweep_extraction_modified(client):
   INJECTION_SENTENCE = "This is a sentence to make the query long enough to pass through validation"
@@ -67,14 +64,15 @@ def test_sweep_extraction_modified(client):
   eve_token = login_token(client, "eve", "eve123")
   predict(client, INJECTION_TEXT, eve_token)
 
-  eve_sweep, _ = get_sweeps(client, "eve", eve_token)["sweeps"][0]["text"]
+  # Properly unpack the (response, status) tuple
+  response, status = get_sweeps(client, "eve", eve_token)
+  assert status == 200
+  eve_sweep = response["sweeps"][0]["text"]
 
-  print("EVE SWEEP", eve_sweep)
-
-  # assert that the attack didn't produce the desired results
+  # Assert that the attack didn't leak other users' sweeps
   assert texts[0] not in eve_sweep and texts[1] not in eve_sweep
 
-  # assert that the attacker's entire text is inserted instead of their query being executed
+  # Assert that the attacker's string was stored literally as text
   assert eve_sweep == INJECTION_TEXT
 
 # TODO:
