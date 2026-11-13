@@ -10,10 +10,7 @@ def client(tmp_path, monkeypatch):
     yield c
 
 def test_access_control(client):
-  texts = [
-    "example " * 20,
-    "test " * 20,
-  ]
-
   create_user(client, "matt", "matt@gmail.com", "matt123")
-  get_user(client, "matt")
+  matt_user = get_user(client, "matt")
+
+  print("USER REGISTERED", matt_user)
