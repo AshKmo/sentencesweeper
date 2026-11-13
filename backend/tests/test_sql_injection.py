@@ -1,13 +1,16 @@
 import pytest
 from client_helpers import *
 
+DISABLE_SECURITY = False
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
   TEMP_DB_PATH = str(tmp_path / "TempSentSweep.db")
   monkeypatch.setenv("DB_PATH", TEMP_DB_PATH)
 
-  monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
-  monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
+  if not DISABLE_SECURITY:
+    monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
+    monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
 
   import main
   from fastapi.testclient import TestClient
@@ -16,6 +19,28 @@ def client(tmp_path, monkeypatch):
     yield c
 
   drop_all(TEMP_DB_PATH)
+
+def test_normal_sweeps(client):
+  texts = [
+    "example " * 20,
+    "test " * 20,
+  ]
+
+  create_user(client, "alice", "alice@gmail.com", "alice123")
+  alice_token = login_token(client, "alice", "alice123")
+  predict(client, texts[0], alice_token)
+
+  create_user(client, "bob", "bob@gmail.com", "bob123")
+  bob_token = login_token(client, "bob", "bob123")
+  predict(client, texts[1], bob_token)
+
+  response, status = get_sweeps(client, "alice", bob_token)
+  assert len(response["sweeps"]) == 1
+  assert response["sweeps"][0]["text"] == texts[0]
+
+  response, status = get_sweeps(client, "bob", bob_token)
+  assert len(response["sweeps"]) == 1
+  assert response["sweeps"][0]["text"] == texts[1]
 
 def test_sweep_extraction(client):
   INJECTION_USERNAME = "'%20or%20''%20%3D%20'"
@@ -37,8 +62,6 @@ def test_sweep_extraction(client):
   eve_token = login_token(client, "eve", "eve123")
 
   response, status = get_sweeps(client, INJECTION_USERNAME, eve_token)
-
-  print(response)
 
   # if the request was somehow successful, assert that no rows from other users were found
   if status == 200:
@@ -77,14 +100,8 @@ def test_sweep_extraction_modified(client):
 
   eve_sweep = eve_sweep["sweeps"][0]["text"]
 
-  print("EVE SWEEP", eve_sweep)
-
-  # assert that the attack didn't produce the desired results
+  # assert that the attack results don't contain other users' sweeps
   assert texts[0] not in eve_sweep and texts[1] not in eve_sweep
 
   # assert that the attacker's entire text is inserted instead of their query being executed
   assert eve_sweep == INJECTION_TEXT
-
-# TODO:
-# test normal use
-# test extraction via injection to "/predict"
