@@ -31,6 +31,7 @@ def test_valid_account(client):
   result, status = create_user(client, "alice", "alice@gmail.com", "password")
 
   assert status == 204
+  assert result == b''
 
 # introduce invalid characters into the username and ensure the server rejects it
 def test_invalid_username(client):

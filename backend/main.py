@@ -146,6 +146,18 @@ class CreateUserRequest(BaseModel):
       max_length=PASSWORD_MAX_LENGTH,
   )
 
+  model_config = {
+     "json_schema_extra": {
+        "examples": [
+           {
+              "username": "alice",
+              "email": "alice@gmail.com",
+              "password": "alice123"
+           }
+        ]
+     }
+  }
+
 # Predict Request and Response
 class PredictRequest(BaseModel):
   text: str = Field(
@@ -154,6 +166,16 @@ class PredictRequest(BaseModel):
       max_length=10000,
       description="Text submitted to the AI checker (100–10,000 characters).",
   )
+
+  model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                "text": "This is a sentence that will hopefully be between 100 and 10,000 characters so that it will pass the backend validation checks."
+                }
+            ]
+        }
+    }
 
 class PredictResponse(BaseModel):
   model_version: str
