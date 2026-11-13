@@ -116,7 +116,7 @@ class Token(BaseModel):
     token_type: str
 
     model_config = {
-       "json_schema_extras": {
+       "json_schema_extra": {
           "examples": [
              {
                 "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJBc2hLbW8iLCJleHAiOjE3OTQ1NTE0NDJ9.yv5ylhehwdRB1Pya5yo13bEvX0Y2q0jgV9TPb-Kec_k",
@@ -389,7 +389,7 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-@app.post("/token", summary = "Access token", description = "Create / Login for an access token")
+@app.post("/token", response_model=Token, summary = "Access token", description = "Create / Login for an access token")
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
     # throw away the username if it is too long
     username_too_long = len(form_data.username) > USERNAME_MAX_LENGTH
