@@ -115,6 +115,17 @@ class Token(BaseModel):
     access_token: str
     token_type: str
 
+    model_config = {
+       "json_schema_extras": {
+          "examples": [
+             {
+                "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJBc2hLbW8iLCJleHAiOjE3OTQ1NTE0NDJ9.yv5ylhehwdRB1Pya5yo13bEvX0Y2q0jgV9TPb-Kec_k",
+                "token_type": "bearer"
+             }
+          ]
+       }
+    }
+
 class TokenData(BaseModel):
     username: str | None = None
 
@@ -183,6 +194,64 @@ class PredictResponse(BaseModel):
   explainer_base: float
   explainer_values: Dict[str, List[float]]
 
+  model_config = {
+     "json_schema_extra": {
+        "examples": [
+           {
+                "model_version": "sentencesweeper-mlp-2026-11-10T09:12:07+00:00-c24ec405",
+                "prob_ai": 0.56,
+                "explainer_base": 0.42,
+                "explainer_values": {
+                    "POS_PRP": [
+                    0.05,
+                    -0.8
+                    ],
+                    "POS_RB": [
+                    0.1,
+                    0.03
+                    ],
+                    "POS_VBP": [
+                    0,
+                    0.14
+                    ],
+                    "POS_CC": [
+                    0.05,
+                    0.25
+                    ],
+                    "POS_JJ": [
+                    0,
+                    0.21
+                    ],
+                    "POS_NNS": [
+                    0.1,
+                    0.05
+                    ],
+                    "spelling_rate": [
+                    0,
+                    0.91
+                    ],
+                    "dot_point_count": [
+                    0,
+                    0.3
+                    ],
+                    "various_mean_word_length": [
+                    4.8,
+                    -0.1
+                    ],
+                    "various_whitespace_rate": [
+                    0.16535433070866143,
+                    0.12
+                    ],
+                    "various_word_density": [
+                    0.6,
+                    0.32
+                    ]
+                }
+            }
+        ]
+     }
+  }
+
 # Sweep Item and Response
 class SweepItem(BaseModel):
     sweep_id: int
@@ -201,6 +270,19 @@ class TestResultItem(BaseModel):
 
 class ModelMetricsResponse(BaseModel):
     test_results: List[TestResultItem]
+
+class IntroductoryRouteResponse(BaseModel):
+   message: str
+
+   model_config = {
+        "json_schema_extra": {
+           "examples": [
+              {
+                 "message": "Welcome to the SentenceSweeper API"
+              }
+           ]
+        }
+   }
 
 ModelDep = Annotated[MLPModel, Depends(get_model)]
 
@@ -277,7 +359,7 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
 
 @app.get("/", summary = "Introductory route", description = "Route with an introductory message")
 async def root():
-    return {"message": "Welcome to the SentenceSweeper API"}
+    return IntroductoryRouteResponse("Welcome to the SentenceSweeper API")
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
