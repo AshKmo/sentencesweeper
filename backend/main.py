@@ -359,7 +359,7 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
 
 @app.get("/", response_model=IntroductoryRouteResponse, summary = "Introductory route", description = "Route with an introductory message")
 async def root():
-    return IntroductoryRouteResponse("Welcome to the SentenceSweeper API")
+    return IntroductoryRouteResponse(message="Welcome to the SentenceSweeper API")
 
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
