@@ -1,3 +1,17 @@
+import sqlite3
+
+def drop_all(db_path):
+  with sqlite3.connect(db_path) as conn:
+    try:
+      conn.execute("delete from ss_sweeps")
+    except:
+      pass
+
+    try:
+      conn.execute("delete from ss_users")
+    except:
+      pass
+
 def create_user(client, username, email, password):
   r = client.post(
     "/createuser",
