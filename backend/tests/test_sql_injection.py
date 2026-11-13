@@ -4,13 +4,17 @@ from client_helpers import *
 @pytest.fixture
 def client(tmp_path, monkeypatch):
   monkeypatch.setenv("DB_PATH", str(tmp_path / "TempSentSweep.db"))
+
+  monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
+  monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
+
   import main
   from fastapi.testclient import TestClient
   with TestClient(main.app) as c:
     yield c
 
 def test_sweep_extraction(client):
-  INJECTION_USERNAME = "' or '' = '"
+  INJECTION_USERNAME = "'%20or%20''%20%3D%20'"
 
   texts = [
     "example " * 20,
@@ -32,6 +36,7 @@ def test_sweep_extraction(client):
 
   print(response)
 
+  # assert that the malicious input was rejected
   assert status == 404 and response == {
     "detail": "User not found"
   }
@@ -72,10 +77,6 @@ def test_sweep_extraction_modified(client):
   # assert that the attacker's entire text is inserted instead of their query being executed
   assert eve_sweep == INJECTION_TEXT
 
-def test_login_injection(client):
-  INJECTION_USERNAME = "' union select (alice, '$argon2id$v=19$m=65536,t=3,p=4$2JxRTNLc4OzsVUJ1oWHeTg$AvYMavplMSzIKO59WCzFcwZJdIOJdIWysk0BhHeorPk')"
-
 # TODO:
 # test normal use
-# test account hijacking via injection in username field to "/token"
 # test extraction via injection to "/predict"

@@ -22,6 +22,9 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 USE_SECURE_QUERY = os.getenv("USE_SECURE_QUERY", "True").lower() == "true"
 DISABLE_ACCESS_CONTROL = os.getenv("DISABLE_ACCESS_CONTROL", "False").lower() == "true"
 
+print("USE_SECURE_QUERY", USE_SECURE_QUERY)
+print("DISABLE_ACCESS_CONTROL", DISABLE_ACCESS_CONTROL)
+
 UNEXPECTED_ERROR_MESSAGE = {"detail": "Something went wrong on the server."}
 
 # Tracks the SentSweep.db in the sentencesweeper repository root (one directory above the backend)
