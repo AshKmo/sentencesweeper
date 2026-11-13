@@ -376,10 +376,12 @@ async def get_optional_current_user(token: Annotated[Optional[str], Depends(opti
 
 # --- Routes / API Endpoint ---
 
+# Introductory route with welcome message
 @app.get("/", response_model=IntroductoryRouteResponse, summary = "Introductory route", description = "Route with an introductory message")
 async def root():
     return IntroductoryRouteResponse(message="Welcome to the SentenceSweeper API")
 
+# Creates a user and adds the input to the database
 @app.post("/createuser", status_code=status.HTTP_204_NO_CONTENT, summary = "Create a user", description = "Create a user with a username, email and password")
 def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, Depends(get_db)]):
 
@@ -408,6 +410,7 @@ def create_user(payload: CreateUserRequest, db: Annotated[sqlite3.Connection, De
     )
   return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+# Creates a token based on username feedback
 @app.post("/token", response_model=Token, summary = "Access token", description = "Create / Login for an access token")
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[sqlite3.Connection, Depends(get_db)]) -> Token:
     # throw away the username if it is too long
@@ -429,6 +432,7 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     )
     return Token(access_token=access_token, token_type="bearer")
 
+# Predicts a sweep response
 @app.post("/predict", response_model=PredictResponse, summary = "Predicted sweep", description = "Predict a sweep response")
 def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Depends(get_optional_current_user)], db: Annotated[sqlite3.Connection, Depends(get_db)], model: ModelDep):
     prediction = model.predict(payload.text)
@@ -448,6 +452,7 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
         explainer_values=prediction["explainer_values"],
     )
 
+# Gets all the sweeps in a user's account
 @app.get("/sweeps/{user_id}", response_model=SweepsResponse, summary = "Get a sweep", description = "Get a sweep that is stored in a user's account")
 async def get_user_sweeps(
     user_id: str,
@@ -473,6 +478,7 @@ async def get_user_sweeps(
 
     return {"sweeps": [dict(row) for row in rows]}
 
+# Models results into a graphed format
 @app.get("/modelmetrics", response_model=ModelMetricsResponse, summary = "Model metrics and performance", description = "Returns results from a random test split on 2,000 entries for calculating the model's performance metrics in the threshold explorer chart")
 def get_model_metrics(model: ModelDep):
     metrics = model.metrics
