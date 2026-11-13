@@ -275,8 +275,7 @@ class ModelMetricsResponse(BaseModel):
         "json_schema_extra": {
             "examples": [
                {
-                  "test_results": {
-                    [
+                  "test_results": [
                         {
                             "label": 1,
                             "prob_ai": 0.95
@@ -286,7 +285,6 @@ class ModelMetricsResponse(BaseModel):
                             "prob_ai": 0.42
                         }
                     ]
-                  }
                }
             ]
         }
