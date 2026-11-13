@@ -9,18 +9,51 @@ def client(tmp_path, monkeypatch):
   with TestClient(main.app) as c:
     yield c
 
-def test_access_control(client):
-  INJECTION_USERNAME = "' or '' = '"
+def setup_users(client):
+  texts = [
+    "ryan secret sweep " * 10,
+    "kate secret sweep " * 10,
+  ]
 
-  create_user(client, "matt", "matt@gmail.com", "matt123")
-  matt_token = login_token(client, "matt", "matt123")
-  verify_user(client, INJECTION_USERNAME, matt_token)
-  
-  response, status = get_user(client, INJECTION_USERNAME, matt_token)
+  create_user(client, "ryan", "ryan@gmail.com", "ryan123")
+  ryan_token = login_token(client, "ryan", "ryan123")
+  predict(client, texts[0], ryan_token)
 
-  print(response)
+  create_user(client, "kate", "kate@gmail.com", "kate123")
+  kate_token = login_token(client, "kate", "kate123")
+  predict(client, texts[1], kate_token)
 
-  # assert that the user was actually found
-  assert status == 404 and response == {
-    "detail": "User not found"
+  create_user(client, "jin", "jin@gmail.com", "jin123")
+  jin_token = login_token(client, "jin", "jin123")
+
+  return {
+    "ryan_token": ryan_token,
+    "kate_token": kate_token,
+    "jin_token": jin_token,
+    "texts": texts,
   }
+
+def test_normal_authorized_access(client, setup_users):
+  # Users should be able to access their own sweeps
+  response, status = get_sweeps(client, "ryan", setup_users["ryan_token"])
+  assert status == 200
+  sweeps = [sweep["text"] for sweep in response["sweeps"]]
+  assert setup_users["texts"][0] in sweeps
+
+def test_horizontal_privilege_escalation_read(client, setup_users):
+  # Jin tries to read Ryan's sweeps using his valid token (IDOR)
+  response, status = get_sweeps(client, "ryan", setup_users["jin_token"])
+
+  # Should fail with 403 Forbidden (or 404 if masking resource existence)
+  assert status in (403, 404)
+  assert "sweeps" not in response
+
+def test_unauthenticated_access(client, setup_users):
+  # Trying to read sweeps without a token or with an invalid token
+  response, status = get_sweeps(client, "ryan", token="invalid_or_empty_token")
+  assert status == 401
+
+def test_unauthenticated_predict(client):
+  # Trying to submit a prediction without logging in
+  response = client.post("/predict", json={"text": "unauthorized text " * 10})
+  assert response.status_code == 401

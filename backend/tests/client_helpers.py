@@ -24,8 +24,6 @@ def login_token(client, username, password):
 
   return r.json()["access_token"]
 
-# --- SQL Injection ---
-
 def predict(client, text, token = None):
   r = client.post(
     "/predict",
@@ -49,31 +47,4 @@ def get_sweeps(client, username, token):
     }
   )
 
-  return r.json(), r.status_code
-
-# --- Access Control ---
-
-def verify_user(client, username, token = None):
-  r = client.post(
-    "/verifyuser",
-    json={
-      "username": username
-    },
-    headers={
-      **({"Authorization": f"Bearer {token}"} if token != None else {})
-    }
-  )
-
-  assert r.status_code == 200
-
-  return r.json()
-
-def get_user(client, username, token):
-  r = client.get(
-    f"/getuser/{username}",
-    headers={
-      **({"Authorization": f"Bearer {token}"} if token != None else {})
-    }
-  )
-  
   return r.json(), r.status_code
