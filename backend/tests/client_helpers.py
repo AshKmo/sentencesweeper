@@ -22,8 +22,7 @@ def create_user(client, username, email, password):
     }
   )
 
-  assert r.status_code == 204
-  assert r.content == b''
+  return r.content, r.status_code
 
 def login_token(client, username, password):
   r = client.post(
