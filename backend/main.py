@@ -448,19 +448,7 @@ def predict(payload: PredictRequest, current_user: Annotated[Optional[User], Dep
         explainer_values=prediction["explainer_values"],
     )
 
-@app.get("/sweeps/{user_id}", response_model=SweepsResponse, summary = "Get a sweep", description = "Get a sweep that is stored in a user's account", responses={
-   404: {
-      "detail": "User not found"
-   },
-
-   403: {
-      "detail": "You do not have permission to view these sweeps."
-   },
-
-   401: {
-      "detail": "Could not validate credentials"
-   }
-})
+@app.get("/sweeps/{user_id}", response_model=SweepsResponse, summary = "Get a sweep", description = "Get a sweep that is stored in a user's account")
 async def get_user_sweeps(
     user_id: str,
     current_user: Annotated[User, Depends(get_current_user)],
