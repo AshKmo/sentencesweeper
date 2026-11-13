@@ -9,7 +9,7 @@ def client(tmp_path, monkeypatch):
   TEMP_DB_PATH = str(tmp_path / "TempSentSweep.db")
   monkeypatch.setenv("DB_PATH", TEMP_DB_PATH)
 
-  if not DISABLE_SECURITY:
+  if DISABLE_SECURITY:
     monkeypatch.setenv("USE_SECURE_QUERY", "false") # disable SQL injection protections
     monkeypatch.setenv("DISABLE_ACCESS_CONTROL", "true") # disable user data access control protections
 
@@ -40,7 +40,7 @@ def test_normal_sweeps(client):
   bob_token = login_token(client, "bob", "bob123")
   predict(client, texts[1], bob_token)
 
-  response, status = get_sweeps(client, "alice", bob_token)
+  response, status = get_sweeps(client, "alice", alice_token)
   assert len(response["sweeps"]) == 1
   assert response["sweeps"][0]["text"] == texts[0]
 
