@@ -271,6 +271,21 @@ class TestResultItem(BaseModel):
 class ModelMetricsResponse(BaseModel):
     test_results: List[TestResultItem]
 
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "label": 1,
+                    "prob_ai": 0.95
+                },
+                {
+                    "label": 0,
+                    "prob_ai": 0.42
+                }
+            ]
+        }
+    }
+
 class IntroductoryRouteResponse(BaseModel):
    message: str
 
