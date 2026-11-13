@@ -18,9 +18,7 @@ def test_access_control(client):
 
   print(response)
 
+  # Assert that the user logged in
   assert status == 404 and response == {
     "detail": "User not found"
   }
-
-  # assert that the user actually logged in
-  assert response
