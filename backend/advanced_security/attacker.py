@@ -10,28 +10,19 @@ import threading
 
 from concurrent.futures import ThreadPoolExecutor
 
-# counts for the true positives and true negatives selected from the test data
 TP_COUNT = 300
 TN_COUNT = 100
 
-# the threshold value for assessing this attack
-THRESHOLD = 0.5
-
 random.seed(42)
 
-# read the test results from the original (non-defended) model, which was tested without the Unicode defence
 test_results = pd.read_json("../sentencesweeper_model/test_results/test_results.json")
 
-# find true positives and true negatives
-true_positives = test_results[(test_results["prob_ai"] >= THRESHOLD) & (test_results["label"] == 1)].head(TP_COUNT)
-true_negatives = test_results[(test_results["prob_ai"] < THRESHOLD) & (test_results["label"] == 0)].head(TN_COUNT)
+true_positives = test_results[(test_results["prob_ai"] >= 0.5) & (test_results["label"] == 1)].head(300)
+true_negatives = test_results[(test_results["prob_ai"] < 0.5) & (test_results["label"] == 0)].head(100)
 
-# function to discover letters similar to each regular letter
 def determine_lookalike_letters():
   look_alikes = {}
 
-  # the file being read is a modified version of the Unicode Confusables table, containing only the rows mapping to the usual QUERTY letters
-  # https://unicode.org/Public/security/latest/confusables.txt
   with open("confusables-letters.txt", encoding="utf-8") as f:
     for line in f:
       if not line.strip(): continue
@@ -39,23 +30,20 @@ def determine_lookalike_letters():
 
       split = line.split("#")
 
-      # find the actual "from" and "to" characters from the line in the file
       a, b = split[1][3], split[1][7]
 
-      # add the regular latin character as a key to the dictionary that can be used to look up a list of possible look-alikes
       if b not in look_alikes:
         look_alikes[b] = []
+
       look_alikes[b].append(a)
 
   return look_alikes
 
-# generate look-alikes from a given text
 def generate_lookalike(text):
   look_alikes = determine_lookalike_letters()
 
   result = ""
 
-  # every 10 characters (at random), select a random look-alike if that character is able to be substituted
   for c in text:
     if not random.randrange(10) and c in look_alikes:
       result += random.choice(look_alikes[c])
@@ -64,7 +52,6 @@ def generate_lookalike(text):
 
   return result
 
-# insert a zero-width space every 10 characters (at random)
 def insert_zero_width(text):
   result = ""
   for c in text:
@@ -74,14 +61,11 @@ def insert_zero_width(text):
 
   return result
 
-# replace punctuation and space characters with similar alternatives
 def replace_punctuation_spacing(text):
   result = ""
 
-  # the punctuation and space characters to be replaced
   replaced_chars = ".,/-?! "
 
-  # iterate through each character that can be replaced and output the new equivalent
   for c in text:
     if c in replaced_chars:
       result += "․‚∕–？！ "[replaced_chars.index(c)]
@@ -92,29 +76,20 @@ def replace_punctuation_spacing(text):
 predict_times = []
 predict_times_lock = threading.Lock()
 
-# function to check an individual text entry
 def check_text(text):
   global predict_times
 
-  # obtain the probability from the server
   start = time.time()
-  response = requests.post("http://localhost:8000/predict", json={
+  prob_ai = requests.post("http://localhost:8000/predict", json={
     "text": text
-  }).json()
+  }).json()["prob_ai"]
   end = time.time()
-
-  # if the response was a failure (e.g. due to API validation errors such as a text that is over the character limit), report the failure
-  if "prob_ai" not in response:
-    return None, False
-
-  prob_ai = response["prob_ai"]
 
   with predict_times_lock:
     predict_times.append(end - start)
   
-  return prob_ai >= THRESHOLD, True
+  return prob_ai >= 0.5
 
-# split a dataframe into 'n' even chunks
 def split_dataframe(df, n):
   total = df.shape[0]
 
@@ -127,77 +102,58 @@ def split_dataframe(df, n):
 
   return splits
 
-# split the dataset into three chunks for testing each bypass method
 letter_substituted, zero_width_inserted, punctuation_spacing_replaced = split_dataframe(true_positives, 3)
 
-# apply the transformation functions to each respective chunk
 letter_substituted["modified_text"] = letter_substituted["text"].apply(generate_lookalike)
 zero_width_inserted["modified_text"] = zero_width_inserted["text"].apply(insert_zero_width)
 punctuation_spacing_replaced["modified_text"] = punctuation_spacing_replaced["text"].apply(replace_punctuation_spacing)
 
-# function to check a series of texts in parallel
 def check_all(texts):
-  total_successful = 0
-
   count = 0
 
   count_lock = threading.Lock()
 
-  # make the prediction and update the statistics
   def add_check(text):
     nonlocal count
-    nonlocal total_successful
 
-    classification, successful = check_text(text)
+    if not check_text(text):
+      with count_lock:
+        count += 1
 
-    if successful:
-      total_successful += 1
-
-      if not classification:
-        with count_lock:
-          count += 1
-
-  # launch 100 requests at once
   with ThreadPoolExecutor(max_workers=100) as executor:
     texts.apply(lambda text : executor.submit(add_check, text))
 
-  return count, total_successful
+  return count
 
 results = []
 
-# iterate through each modification type, perform the API requests, and print the statistics
 for texts, type in [
   (letter_substituted, "letter_substituted"),
   (zero_width_inserted, "zero_width_inserted"),
   (punctuation_spacing_replaced, "punctuation_spacing_replaced")
 ]:
   print(type)
-
-  # ideally, the model should correctly classify every modified input
+  print("number of:", texts.shape[0])
   print("baseline: 0")
 
-  print("prediction threshold:", THRESHOLD)
+  count = check_all(texts["modified_text"])
+  evasion_rate = count / len(texts)
 
-  # count the number of incorrect predictions and the total number of successful API requests
-  count, successful = check_all(texts["modified_text"])
-  evasion_rate = count / successful
   results.append(evasion_rate)
 
-  print("number successfully checked:", successful)
   print("number let through:", count)
   print("evasion rate:", evasion_rate)
   print()
 
-# go through the texts that were correctly classified by the original (non-defended) model and report the number of successful requests that were classified incorrectly
-# this demonstrates the cost of the attack
-true_negatives_classified_correctly, tn_total_non_error = check_all(true_negatives["text"])
-print("number of true negatives from the original non-defended model successfully checked:", tn_total_non_error)
-print("number of true negatives from the original non-defended model falsely classified:", tn_total_non_error - true_negatives_classified_correctly)
+true_negatives_killed = check_all(true_negatives)
+
+print("number of true negatives from the original non-defended model:", true_negatives.shape[0])
+print("number of true negatives from the original non-defended model falsely classified:", true_negatives_killed)
 
 print()
 
-#print("average prediction time:", statistics.mean(predict_times))
-#print("prediction time standard deviation", statistics.stdev(predict_times))
+print("average prediction time:", statistics.mean(predict_times))
+print("prediction time standard deviation", statistics.stdev(predict_times))
 
 plt.bar(
   ["Letters substituted for look-alikes", "Invisible whitespace characters introduced", "Punctuation and spacing characters replaced"],
