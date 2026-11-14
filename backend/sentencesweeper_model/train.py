@@ -19,7 +19,7 @@ from .construct_model_pipeline import construct_model_pipeline
 # the model's predictions on the test split will also be saved as test_results/test_results-defended.json instead of test_results/test_results.json so that the Unicode defence test can still be compared against the ORIGINAL false positives
 UNICODE_DEFEND = True
 
-RANDOM_STATE = 18
+RANDOM_STATE = 19
 
 TEST_SIZE = 2000
 #TEST_SIZE = 50
