@@ -1,14 +1,16 @@
 import { Link } from '@mui/material';
 import { Link as RouterLink } from "react-router-dom";
 import {
-  Typography
+  Typography,
+  Stack
 } from "@mui/material";
 
 // default page for 404 errors on the frontend
 export default function NotFoundPage() {
   return (
-    <Typography>
-      Page not found; <Link component={RouterLink} to="/">click here to return home</Link>
-    </Typography>
+    <Stack>
+      <Typography variant="h4">Page not found</Typography>
+      <Link component={RouterLink} to="/">Click here to return home</Link>
+    </Stack>
   );
 }

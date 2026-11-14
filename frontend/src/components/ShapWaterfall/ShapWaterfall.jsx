@@ -356,7 +356,6 @@ export default function ShapWaterfall({ texts, textId = texts[0].id, onTextIdCha
       </div>
       <div className="d3ml-prediction">
         <ExpandableTextBox
-          disabled
           value={example.text}
           sx={{width: 1}}
         />

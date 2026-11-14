@@ -35,6 +35,8 @@ export default function HomePage() {
 
   const [threshold, setThreshold] = useState(0.5);
 
+  const resultScrollRef = useRef(null);
+
   // the texts that have been processed so far
   // also include an example case so that the user can see what would be there
   const [texts, setTexts] = useState([
@@ -144,6 +146,10 @@ export default function HomePage() {
                     // send the results off to the server for prediction
                     const serverResults = await api.predict(values.text);
                     setServerResults(serverResults);
+                    resultScrollRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "center"
+                    });
                     addText(values.text, serverResults);
                   } catch (error) {
                     if (error.formErrors) return error.formErrors;
@@ -184,7 +190,7 @@ export default function HomePage() {
                 flexGrow: 1,
               }}
             >
-              <Stack sx={{ textAlign: "center" }}>
+              <Stack sx={{ textAlign: "center" }} ref={resultScrollRef}>
                 <Stack spacing={1}>
                   <Typography sx={{ contain: "inline-size" }}>
                     Confidence in AI-generation:

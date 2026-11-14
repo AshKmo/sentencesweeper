@@ -33,15 +33,15 @@ function Page({ title, children }) {
   });
 
   return (
-    <ErrorBoundary fallback={<ErrorFallbackPage />}>
-      <PageTitleContext value={combinedTitle}>
-        <Box sx={{display: "flex", justifyContent: "center"}}>
-          <Box sx={{maxWidth: "1000px", minWidth: 0, flexGrow: 1}}>
+    <PageTitleContext value={combinedTitle}>
+      <Box sx={{display: "flex", justifyContent: "center"}}>
+        <Box sx={{maxWidth: "1000px", minWidth: 0, flexGrow: 1}}>
+          <ErrorBoundary fallback={<ErrorFallbackPage />}>
             {children}
-          </Box>
+          </ErrorBoundary>
         </Box>
-      </PageTitleContext>
-    </ErrorBoundary>
+      </Box>
+    </PageTitleContext>
   );
 }
 

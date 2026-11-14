@@ -75,7 +75,6 @@ export default function SweepsPage() {
                       <Typography>Date: {sweep.date.toLocaleString()}</Typography>
                       <Typography>Score: {(sweep.ai_confidence * 100).toFixed(0) + "%"}</Typography>
                       <ExpandableTextBox
-                            disabled
                             value={sweep.text}
                             sx={{ width: 1, contain: "inline-size" }}
                       />
@@ -103,7 +102,6 @@ export default function SweepsPage() {
                         </TableCell>
                         <TableCell>
                           <ExpandableTextBox
-                            disabled
                             value={sweep.text}
                             sx={{ width: 1, contain: "inline-size" }}
                           />

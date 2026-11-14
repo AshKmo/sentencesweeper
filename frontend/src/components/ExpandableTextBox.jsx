@@ -10,10 +10,11 @@ export default function ExpandableTextBox({ value, ...rest }) {
     <OutlinedInput
       {...rest}
 
-      value={value}
+      defaultValue={value}
 
-      inputComponent={Typography}
-      inputProps={{
+      // use a noWrap Typography to show ellipsis when contracted
+      inputComponent={expanded ? undefined : Typography}
+      inputProps={expanded ? {} : {
         noWrap: !expanded,
         children: value,
       }}
