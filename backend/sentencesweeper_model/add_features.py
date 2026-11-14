@@ -2,6 +2,7 @@
 
 # import the NLTK library for tokenisation
 import nltk
+
 import pandas as pd
 
 # import the feature calculation scripts from the feature_analysis folder
@@ -9,6 +10,8 @@ from .feature_extraction.various import add_various_features
 from .feature_extraction.spell_check import add_spell_scores
 from .feature_extraction.pos_tags import add_token_counts
 from .feature_extraction.dot_point_counter import add_dot_point_counts
+
+from .unicode_normalise import unicode_normalise
 
 # ensure NLTK has the necessary data downloaded for tokenisation
 nltk.download('punkt_tab')
@@ -26,8 +29,13 @@ FEATURE_FUNCTIONS = [
 PRE_COMPUTED_COLS = ["word_tokenize", "sent_tokenize"]
 
 # function to add columns for the model's features to a DataFrame containing training data
-def add_features(data):
+def add_features(data, unicode_defend):
     total_rows = data.shape[0]
+
+    if unicode_defend:
+        print("==== Applying Unicode defences ===")
+        data["text"] = data["text"].apply(unicode_normalise)
+        print("==== Unicode defences complete ===")
 
     i = 0
 

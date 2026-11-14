@@ -19,6 +19,8 @@ class MLPModel:
         self.metrics = metrics_bundle["metrics"]
         self.version = self.metadata["model_version"]
 
+        self.unicode_defended = "unicode_defended" in self.metadata
+
     # load the model from a particular assets directory
     @classmethod
     def from_artefacts(cls, folder: Path = MODEL_PATH):
@@ -48,7 +50,8 @@ class MLPModel:
         })
 
         # compute the feature values in the same way as the training process
-        frame = add_features(frame)
+        # if the model was trained on unicode-filtered texts, perform unicode filtering as well
+        frame = add_features(frame, self.unicode_defended)
 
         # add any missing feature columns, filter and rearrange the columns according to the training/testing process, and fill any missing token types with zeroes
         frame = pd.concat([pd.DataFrame(columns=FEATURE_COLS), frame])[FEATURE_COLS].fillna(0)

@@ -13,6 +13,12 @@ from .train_test_constants import FEATURE_COLS
 from .add_features import add_features
 from .construct_model_pipeline import construct_model_pipeline
 
+# whether the train and test data for this model should be filtered for Unicode characters
+# if this is True, unicode characters will be filtered before feature extraction
+# the model's metadata will also have a flag added to it that indicates to model.py that the same transformation should be applied when using the model for real predictions
+# the model's predictions on the test split will also be saved as test_results/test_results-defended.json instead of test_results/test_results.json so that the Unicode defence test can still be compared against the ORIGINAL false positives
+UNICODE_DEFEND = True
+
 RANDOM_STATE = 18
 
 TEST_SIZE = 2000
@@ -21,14 +27,15 @@ TEST_SIZE = 2000
 print("==== Reading data file ====")
 
 # read the cleaned data from its JSONL file
-cleaned = pd.read_json("sentencesweeper_model/cleaned_datasets/cleaned_dataset.json.zip") #.sample(n=100, random_state=42)
+cleaned = pd.read_json("sentencesweeper_model/cleaned_datasets/cleaned_dataset.json.zip")
 
 # reduce the sample size during testing of the training script
 #cleaned = cleaned.sample(n=100, random_state=RANDOM_STATE)
 
 # compute each feature using the feature functions provided by each feature extraction module
+# also defend against unicode characters if that parameter was set
 print("===== Computing features =====")
-feature_added = add_features(cleaned)
+feature_added = add_features(cleaned, UNICODE_DEFEND)
 
 print("Features have now been added to the cleaned dataset.")
 
@@ -74,7 +81,7 @@ y_test_pred = pipe.predict_proba(X_test_features)[..., 1]
 test_results = X_test.copy()
 test_results["prob_ai"] = y_test_pred
 
-test_results.to_json("sentencesweeper_model/test_results/test_results.json")
+test_results.to_json(f"sentencesweeper_model/test_results/test_results{"-defended" if UNICODE_DEFEND else ""}.json")
 
 trained_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -88,14 +95,17 @@ model_details = {
     "sklearn_version": sklearn.__version__,
     "feature_values": FEATURE_COLS,
     "data_hash": int(pd.util.hash_pandas_object(cleaned).sum()),
-    "random_state": RANDOM_STATE
+    "random_state": RANDOM_STATE,
 }
+
+if UNICODE_DEFEND:
+    model_details["unicode_defended"] = True
 
 # obtain a truncated hash of the model's details so that we can have a unique version based on the model parameters, etc.
 details_fingerprint = sha256(json.dumps(model_details, sort_keys=True).encode()).hexdigest()[:8]
 
 # create a version string from the model name, its time of training, and the details fingerprint
-model_version = f"sentencesweeper-{name}-{trained_at}-{details_fingerprint}"
+model_version = f"sentencesweeper-{name}-{trained_at}-{details_fingerprint}{"-unicode_defended" if UNICODE_DEFEND else ""}"
 
 model_metadata = {
     "model_version": model_version
