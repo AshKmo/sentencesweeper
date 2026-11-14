@@ -83,7 +83,7 @@ export default function HomePage() {
   const probability = serverResults
     ? +Math.floor(serverResults?.prob_ai * 100).toFixed(0)
     : null;
-  
+
   // the actual prediction, based on the current threshold
   const prediction = serverResults ? serverResults.prob_ai >= threshold : null;
 
@@ -94,12 +94,15 @@ export default function HomePage() {
   // retrieve the test set used in the threshold display
   const [thresholdTestSet, setThresholdTestSet] = useState(null);
   useEffect(() => {
-    (async()=>{
+    (async () => {
       // retrieve the real threshold data from the FastAPI backend
       let results;
       try {
         // convert the rows into the format usable by the threshold explorer
-        results = (await api.getModelMetrics()).test_results.map(row => ({label: row.label, score: row.prob_ai}));;
+        results = (await api.getModelMetrics()).test_results.map((row) => ({
+          label: row.label,
+          score: row.prob_ai,
+        }));
       } catch (error) {
         // show an error if we can't retrieve them
         results = error;
@@ -120,104 +123,108 @@ export default function HomePage() {
 
       <Card>
         <CardContent>
-          <Box spacing={2} sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-            <Box
-              sx={{ minWidth: isMobile ? "100%" : "400px", flexGrow: 9 ** 9 }}
-            >
-              <RuleValidatorForm
-                fields={{
-                  text: {
-                    initialValue: "",
-                    // validation rules for the form
-                    // the only rule in this case is that the length of the piece of text entered is within 100 and 10,000
-                    validationRules: [
-                      {
-                        label: "Between 100 and 10,000 characters long",
-                        message: "Must be 100 to 10,000 characters long",
-                        test: (v) => 100 <= v.length && v.length <= 10_000,
-                      },
-                    ],
-                  },
-                }}
-                submitHandler={async (values) => {
-                  setServerResults(null);
+          <Stack>
+            <Box spacing={2} sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+              <Box
+                sx={{ minWidth: isMobile ? "100%" : "400px", flexGrow: 9 ** 9 }}
+              >
+                <RuleValidatorForm
+                  fields={{
+                    text: {
+                      initialValue: "",
+                      // validation rules for the form
+                      // the only rule in this case is that the length of the piece of text entered is within 100 and 10,000
+                      validationRules: [
+                        {
+                          label: "Between 100 and 10,000 characters long",
+                          message: "Must be 100 to 10,000 characters long",
+                          test: (v) => 100 <= v.length && v.length <= 10_000,
+                        },
+                      ],
+                    },
+                  }}
+                  submitHandler={async (values) => {
+                    setServerResults(null);
 
-                  try {
-                    // send the results off to the server for prediction
-                    const serverResults = await api.predict(values.text);
-                    setServerResults(serverResults);
-                    resultScrollRef.current?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "center"
-                    });
-                    addText(values.text, serverResults);
-                  } catch (error) {
-                    if (error.formErrors) return error.formErrors;
-                    throw error;
-                  }
+                    try {
+                      // send the results off to the server for prediction
+                      const serverResults = await api.predict(values.text);
+                      setServerResults(serverResults);
+                      resultScrollRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                      });
+                      addText(values.text, serverResults);
+                    } catch (error) {
+                      if (error.formErrors) return error.formErrors;
+                      throw error;
+                    }
+                  }}
+                >
+                  <Stack>
+                    <RuleValidatorFormField
+                      name="text"
+                      label="Sweep your chosen text here..."
+                      required
+                      sx={{ width: "100%" }}
+                      onChange={() => setServerResults(null)}
+                      inputConstructor={(inputProps) => (
+                        <OutlinedInput {...inputProps} multiline rows={10} />
+                      )}
+                      hint=" "
+                    />
+
+                    <Box sx={{ display: "flex" }}>
+                      <RuleValidatorFormSubmitButton>
+                        Sweep
+                      </RuleValidatorFormSubmitButton>
+                    </Box>
+
+                    <RuleValidatorFormServerResponse />
+                  </Stack>
+                </RuleValidatorForm>
+              </Box>
+
+              <Box
+                sx={{
+                  minWidth: "200px",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  flexGrow: 1,
                 }}
               >
-                <Stack>
-                  <RuleValidatorFormField
-                    name="text"
-                    label="Sweep your chosen text here..."
-                    required
-                    sx={{ width: "100%" }}
-                    onChange={() => setServerResults(null)}
-                    inputConstructor={(inputProps) => (
-                      <OutlinedInput {...inputProps} multiline rows={10} />
-                    )}
-                    hint=" "
+                <Stack sx={{ textAlign: "center" }} ref={resultScrollRef}>
+                  <Stack spacing={1}>
+                    <Typography sx={{ contain: "inline-size" }}>
+                      Confidence in AI-generation:
+                    </Typography>
+                    <Typography
+                      color={resultColor}
+                      variant="h2"
+                    >{`${serverResults ? probability : "--"}%`}</Typography>
+                    <Typography>Prediction:</Typography>
+                    <Typography color={resultColor}>
+                      <strong>{`${prediction === null ? "--" : prediction ? "AI-generated" : "Human-authored"}`}</strong>
+                    </Typography>
+                  </Stack>
+
+                  <LabeledSlider
+                    label="Threshold"
+                    value={threshold}
+                    onChange={(e) => setThreshold(+e.target.value)}
+                    valueToText={(v) => (v * 100).toFixed(0) + "%"}
+                    step={0.01}
+                    min={0}
+                    max={1}
+                    sx={{ minWidth: "150px", textAlign: "left" }}
                   />
-
-                  <Box sx={{ display: "flex" }}>
-                    <RuleValidatorFormSubmitButton>
-                      Sweep
-                    </RuleValidatorFormSubmitButton>
-                  </Box>
-
-                  <RuleValidatorFormServerResponse />
                 </Stack>
-              </RuleValidatorForm>
+              </Box>
             </Box>
 
-            <Box
-              sx={{
-                minWidth: "200px",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                flexGrow: 1,
-              }}
-            >
-              <Stack sx={{ textAlign: "center" }} ref={resultScrollRef}>
-                <Stack spacing={1}>
-                  <Typography sx={{ contain: "inline-size" }}>
-                    Confidence in AI-generation:
-                  </Typography>
-                  <Typography
-                    color={resultColor}
-                    variant="h2"
-                  >{`${serverResults ? probability : "--"}%`}</Typography>
-                  <Typography>Prediction:</Typography>
-                  <Typography color={resultColor}>
-                    <strong>{`${prediction === null ? "--" : prediction ? "AI-generated" : "Human-authored"}`}</strong>
-                  </Typography>
-                </Stack>
-
-                <LabeledSlider
-                  label="Threshold"
-                  value={threshold}
-                  onChange={(e) => setThreshold(+e.target.value)}
-                  valueToText={(v) => (v * 100).toFixed(0) + "%"}
-                  step={0.01}
-                  min={0}
-                  max={1}
-                  sx={{ minWidth: "150px", textAlign: "left" }}
-                />
-              </Stack>
-            </Box>
-          </Box>
+            <Typography variant="caption">{serverResults && `Model version: ${serverResults.model_version}`}&nbsp;</Typography>
+          </Stack>
         </CardContent>
       </Card>
 
@@ -235,13 +242,22 @@ export default function HomePage() {
               counts if you wish.
             </Typography>
 
-            {thresholdTestSet ?
-            thresholdTestSet instanceof APIError ? <Alert severity="error">Test data could not be retrieved. Reason: {thresholdTestSet.message}</Alert> :
-              <ThresholdExplorer
-                threshold={threshold}
-                setThreshold={setThreshold}
-                testSet={thresholdTestSet}
-              /> : <LoadingIndicator>Loading evaluation data...</LoadingIndicator>}
+            {thresholdTestSet ? (
+              thresholdTestSet instanceof APIError ? (
+                <Alert severity="error">
+                  Test data could not be retrieved. Reason:{" "}
+                  {thresholdTestSet.message}
+                </Alert>
+              ) : (
+                <ThresholdExplorer
+                  threshold={threshold}
+                  setThreshold={setThreshold}
+                  testSet={thresholdTestSet}
+                />
+              )
+            ) : (
+              <LoadingIndicator>Loading evaluation data...</LoadingIndicator>
+            )}
           </Stack>
         </CardContent>
       </Card>
@@ -254,7 +270,13 @@ export default function HomePage() {
             </Typography>
 
             <Typography>
-              You've submitted {texts.length - 1} texts so far. Below is a waterfall graph depicting a SHAP analysis of how each feature contributed to the final score. Use the chips below to select the text you want the waterfall to show (an example text has already been provided), then hover over the bars to obtain further detail on the contributions of each feature. Drag the slider to choose how verbose a description you wish to receive.
+              You've submitted {texts.length - 1} texts so far. Below is a
+              waterfall graph depicting a SHAP analysis of how each feature
+              contributed to the final score. Use the chips below to select the
+              text you want the waterfall to show (an example text has already
+              been provided), then hover over the bars to obtain further detail
+              on the contributions of each feature. Drag the slider to choose
+              how verbose a description you wish to receive.
             </Typography>
 
             <ShapWaterfall
