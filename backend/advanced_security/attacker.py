@@ -199,8 +199,10 @@ print()
 #print("average prediction time:", statistics.mean(predict_times))
 #print("prediction time standard deviation", statistics.stdev(predict_times))
 
+plt.title("Evasion rates for each modification type")
+
 plt.bar(
-  ["Letters substituted for look-alikes", "Invisible whitespace characters introduced", "Punctuation and spacing characters replaced"],
+  ["Letters substituted\nfor look-alikes", "Invisible whitespace\ncharacters introduced", "Punctuation and spacing\ncharacters replaced"],
   [results[0], results[1], results[2]]
 )
 
