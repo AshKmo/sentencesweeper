@@ -165,6 +165,8 @@ def check_all(texts):
 
 results = []
 
+successes = []
+
 # iterate through each modification type, perform the API requests, and print the statistics
 for texts, type in [
   (letter_substituted, "letter_substituted"),
@@ -182,6 +184,7 @@ for texts, type in [
   count, successful = check_all(texts["modified_text"])
   evasion_rate = count / successful
   results.append(evasion_rate)
+  successes.append(successful)
 
   print("number successfully checked:", successful)
   print("number let through:", count)
@@ -199,13 +202,36 @@ print()
 #print("average prediction time:", statistics.mean(predict_times))
 #print("prediction time standard deviation", statistics.stdev(predict_times))
 
-plt.title("Evasion rates for each modification type")
+fig, ax = plt.subplots(2, figsize=(10, 6))
+fig.tight_layout(pad=6)
 
-plt.bar(
-  ["Letters substituted\nfor look-alikes", "Invisible whitespace\ncharacters introduced", "Punctuation and spacing\ncharacters replaced"],
-  [results[0], results[1], results[2]]
-)
+categories = ["Original true positives:\nLetters substituted\nfor look-alikes", "Original true positives:\nInvisible whitespace\ncharacters introduced", "Original true positives:\nPunctuation and spacing\ncharacters replaced", "Original true negatives"]
 
-plt.ylim(0, 1)
+bar_container = ax[0].bar(categories, [results[0], results[1], results[2], true_negatives_classified_correctly / tn_total_non_error])
+
+ax[0].set(title="Evasion rates for successful API calls for each modification type", ylabel="Evasion rate within [0, 1]", ylim=(0, 1))
+
+ax[0].bar_label(bar_container)
+
+def tl(x):
+  print(len(x))
+  return x
+
+request_types = categories
+failtypes = {
+    'Succeeded': [*successes, tn_total_non_error],
+    'Failed': [letter_substituted.shape[0] - successes[0], zero_width_inserted.shape[0] - successes[1], punctuation_spacing_replaced.shape[0] - successes[2], true_negatives.shape[0] - tn_total_non_error]
+}
+
+bottom = np.zeros(4)
+
+for failtype, failcount in failtypes.items():
+    p = ax[1].bar(request_types, failcount, label=failtype, bottom=bottom)
+    bottom += failcount
+
+    ax[1].bar_label(p, label_type='center')
+
+ax[1].set_title('Number of texts submitted by API request success status')
+ax[1].legend()
 
 plt.show()
