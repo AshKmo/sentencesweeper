@@ -3,7 +3,7 @@ from client_helpers import *
 
 DISABLE_SECURITY = False
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def client(tmp_path_factory, monkeypatch):
   db_file = tmp_path_factory.mktemp("data") / "TempSentSweep.db"
 
@@ -18,7 +18,7 @@ def client(tmp_path_factory, monkeypatch):
   with TestClient(main.app) as c:
     yield c
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def setup_users(client):
   texts = [
     "ryan secret sweep " * 10,
