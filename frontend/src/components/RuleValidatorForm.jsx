@@ -16,7 +16,7 @@ import { RuleValidatorFormContext } from "../hooks/ruleValidatorFormContext";
 import { APIError } from "../hooks/apiContext";
 import { SnackbarContext } from "../hooks/snackbarContext";
 
-const REACT_APP_DISABLE_VALIDATION = (process.env.REACT_APP_DISABLE_VALIDATION ?? "false") == "true";
+const REACT_APP_DISABLE_VALIDATION = (process.env.REACT_APP_DISABLE_VALIDATION ?? "false") == "true"// || true
 
 // a wrapper for a form field that provides the field with all the props it needs
 // this receives the field errors from the form itself and shows them alongside the field, as well as descriptions of the validation rules themselves and accessibility wiring

@@ -1,4 +1,4 @@
-// ScoreHistogram.jsx from the Week 8 React Showcase by Ricky Dong
+// This is a variant of the ScoreHistogram.jsx from the Week 8 React Showcase by Ricky Dong, modified to work with MUI components and theming
 // https://swinburne.instructure.com/courses/77371/pages/week-8
 
 /**

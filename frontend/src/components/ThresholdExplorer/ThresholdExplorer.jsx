@@ -1,4 +1,5 @@
-// This file is heavily based on ThresholdExplorer.jsx from the Week 8 React Showcase by Ricky Dong, with heavy modifications for our use case
+// This file is heavily based on ThresholdExplorer.jsx from the Week 8 React Showcase by Ricky Dong,
+// with modifications to the user interface to apply the MUI look and feel as well as modifications to how the data is displayed so that the labels align with the parameters of our chosen topic
 // https://swinburne.instructure.com/courses/77371/pages/week-8
 
 /**
