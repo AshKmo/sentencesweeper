@@ -52,7 +52,7 @@ A number of tests have been created to test the security aspects of the backend,
 
 python -m pytest -s 
 
-### Advanced Security: Detection Evasion 
+### Detection Evasion 
 
 SentenceSweeper’s content detection algorithm, when left undefended, could potentially return very unexpected results in the case where characters within the text have been substituted with others that appear visually very similar to the originals. Thus, an attacker could potentially reduce the chance of the AI detection system classifying a piece of crafted text as AI-generated using this method. 
 
@@ -82,9 +82,7 @@ After processing the training data using the new security defence script and usi
 
 Evidently, the defence results in a severely reduced evasion rate across the letter substitution (85% reduction) and whitespace character introduction (86% reduction) categories. Unfortunately, however, no category did achieve the baseline of 0%, and thus the problem of detection evasion in the context of these evasion methods remains an ultimately unsolved question. Unexpectedly, the rate at which texts whose punctuation and spacing characters were replaced actually increased from 0 to 9%, suggesting that this defence does come at the cost of allowing this particular modification technique to prevail to some extent. Additionally, the number of original true negatives allowed through the system dropped from 100% to 97%, indicating that another cost of the defence is that a small number of texts that would have been considered “human-authored” would now be classified as “AI-generated”, thereby potentially introducing a slightly higher rate of false positives and therefore false accusations against individuals in practice. Nevertheless, the returned benefit in exchange for these costs was 85% and 86% reductions in letter substitution and whitespace character introduction attacks, thereby significantly improving the model’s ability to successfully classify texts that were deliberately modified by an attacker. 
 
-A backup of both the defended model and the original undeffended model are available under the “model_data_backups” folder within the “sentencesweeper_model” module of the backend, so that both of these models can be analysed by independent parties. Moreover, “train.py” automatically adds a “unicode_defended” attribute to the metadata of a model that is being trained with the defence applied, which is then detected by “main.py” when it decides whether to apply the defence to real unseen predictions. Thus, the prediction process always processes feature data in the same way as in training. By 
-
-default, the “train.py” script (which can be executed by running “python -m sentencesweeper_model.train” while navigated to the “backend” directory) trains a defended model. However, an undefended model can also be trained by changing the script’s “UNICODE_DEFEND” constant to “False”, located at the top of the script. 
+A backup of both the defended model and the original undefended model are available under the “model_data_backups” folder within the “sentencesweeper_model” module of the backend, so that both of these models can be analysed by independent parties. Moreover, “train.py” automatically adds a “unicode_defended” attribute to the metadata of a model that is being trained with the defence applied, which is then detected by “main.py” when it decides whether to apply the defence to real unseen predictions. Thus, the prediction process always processes feature data in the same way as in training. By default, the “train.py” script (which can be executed by running “python -m sentencesweeper_model.train” while navigated to the “backend” directory) trains a defended model. However, an undefended model can also be trained by changing the script’s “UNICODE_DEFEND” constant to “False”, located at the top of the script. 
 
 ## Acknowledgements 
 
