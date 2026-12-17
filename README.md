@@ -6,7 +6,7 @@ Sentence Sweeper is a web-based interface that consists of a powerful AI-Content
 
 Shown below is SentenceSweeper’s overall application architecture. SentenceSweeper’s stack primarily consists of a React/NodeJS frontend connected to a Python+FastAPI backend, which in turn communicates with an SQLite database for user authentication and history management and also a “sentencesweeper_model” module for receiving predictions and model statistics for displaying in the frontend. 
 
-![Diagram of SentenceSweeper's code architecture](./architecture.png)
+![Diagram of SentenceSweeper's code architecture](./readme-images/architecture.png)
 
 ## Execution Instructions 
 
@@ -68,7 +68,7 @@ The rate at which each piece of modified text evades the default threshold of 0.
 
 In order to undertake this attack, the script “attacker.py” was created within the “advanced_security” subdirectory of the “backend” folder. The script retrieves the test result file for the original undefended model (“test_results.json” under “sentencesweeper_model/test_results” in the “backend”) folder, splits the true positives into three batches, performs the modifications described above, and plots the results. After executing the script against the undefended model, the results were the following: 
 
-![Results of the advanced security test prior to defending the model](./results-before.png)
+![Results of the advanced security test prior to defending the model](./readme-images/results-before.png)
 
 Evidently, modifying the training data by substituting letters for look-alikes had the greatest impact, resulting in a 68% evasion rate against the prediction API, followed by invisible whitespace character introduction at 29%. However, it appears that replacing punctuation and spacing characters did not have a noticeable impact in this case, achieving the expected baseline of 0% without any defence applied. 
 
@@ -78,7 +78,7 @@ However, the defence also implements a hand-crafted normalisation technique that
 
 After processing the training data using the new security defence script and using this data to train a new “defended” model, the results of the attacker script were as follows: 
 
-![Results of the advanced security test after defending the model](./results-after.png)
+![Results of the advanced security test after defending the model](./readme-images/results-after.png)
 
 Evidently, the defence results in a severely reduced evasion rate across the letter substitution (85% reduction) and whitespace character introduction (86% reduction) categories. Unfortunately, however, no category did achieve the baseline of 0%, and thus the problem of detection evasion in the context of these evasion methods remains an ultimately unsolved question. Unexpectedly, the rate at which texts whose punctuation and spacing characters were replaced actually increased from 0 to 9%, suggesting that this defence does come at the cost of allowing this particular modification technique to prevail to some extent. Additionally, the number of original true negatives allowed through the system dropped from 100% to 97%, indicating that another cost of the defence is that a small number of texts that would have been considered “human-authored” would now be classified as “AI-generated”, thereby potentially introducing a slightly higher rate of false positives and therefore false accusations against individuals in practice. Nevertheless, the returned benefit in exchange for these costs was 85% and 86% reductions in letter substitution and whitespace character introduction attacks, thereby significantly improving the model’s ability to successfully classify texts that were deliberately modified by an attacker. 
 
