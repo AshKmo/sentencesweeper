@@ -1,9 +1,5 @@
 # COS30049 Assignment 3: SentenceSweeper
 
-Lawrence Ng 
-
-Ashley Kollmorgen 
-
 ## Introduction 
 
 Sentence Sweeper is a web-based interface that consists of a powerful AI-Content detection system, which collects user input and checks its originality. This detection system accepts 100 to 10,000 English characters, analyses digital sentences, highlights likely AI-generated sentences, and provides an overall AI generation score with a confidence level. 
