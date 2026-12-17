@@ -1,6 +1,6 @@
 # SentenceSweeper
 
-Sentence Sweeper is a web-based interface that consists of a powerful AI-Content detection system, which collects user input and checks its originality. This detection system accepts 100 to 10,000 English characters, analyses digital sentences, highlights likely AI-generated sentences, and provides an overall AI generation score with a confidence level. 
+SentenceSweeper is a React-based interface over a powerful AI-Content detection system which collects user input and checks its originality. This detection system accepts 100 to 10,000 English characters, and provides an overall AI generation score with a confidence level, along with statistics on users' past submissions and the system's overall performance under the user's selected parameters.
 
 ## App Architecture 
 
